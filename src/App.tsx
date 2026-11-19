@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import {
   AppSettings,
   UserProfile,
@@ -194,9 +194,14 @@ export default function App() {
     };
   }, []);
 
+  // Spinner layar penuh hanya untuk pemuatan PERTAMA. Refresh berikutnya (setelah
+  // simpan/ubah/hapus) berjalan di latar belakang agar tampilan tidak berkedip,
+  // posisi scroll, filter, dan modal tetap terjaga.
+  const hasLoadedRef = useRef(false);
+
   const refreshAllData = useCallback(async () => {
     try {
-      setIsLoading(true);
+      if (!hasLoadedRef.current) setIsLoading(true);
       setDataError(null);
 
       const [
@@ -224,6 +229,7 @@ export default function App() {
       setSessions(loadedSessions);
       setAttendances(loadedAttendances);
       setAuditLogs(loadedLogs);
+      hasLoadedRef.current = true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       console.error('Error refreshing data:', msg);
@@ -236,6 +242,8 @@ export default function App() {
   useEffect(() => {
     if (currentUser) {
       refreshAllData();
+    } else {
+      hasLoadedRef.current = false;
     }
   }, [currentUser, refreshAllData]);
 

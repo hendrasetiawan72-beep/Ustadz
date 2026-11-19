@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   CalendarDays,
   Plus,
@@ -17,6 +17,7 @@ import {
   Calendar,
   X,
   Check,
+  Loader2,
 } from 'lucide-react';
 import { Ustadz, PiketSchedule, AppSettings, RecurringScheduleItem } from '../types';
 import {
@@ -51,6 +52,16 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState<PiketSchedule | null>(null);
+
+  // Status optimistis: UI langsung berubah saat diklik, lalu disinkronkan ke database.
+  const [optimisticStatus, setOptimisticStatus] = useState<Record<string, PiketSchedule['status']>>({});
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+
+  const showToast = useCallback((type: 'error' | 'success', text: string) => {
+    setToast({ type, text });
+    window.setTimeout(() => setToast(null), 3000);
+  }, []);
 
   // Form State
   const [formUstadzId, setFormUstadzId] = useState(ustadzList[0]?.id || '');
@@ -290,12 +301,34 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
   };
 
   const handleToggleStatus = async (sch: PiketSchedule) => {
-    const newStatus = sch.status === 'sudah_bertugas' ? 'terjadwal' : 'sudah_bertugas';
+    if (pendingIds.has(sch.id)) return; // cegah klik ganda saat proses berjalan
+    const current = optimisticStatus[sch.id] ?? sch.status;
+    const newStatus: PiketSchedule['status'] = current === 'sudah_bertugas' ? 'terjadwal' : 'sudah_bertugas';
+
+    setOptimisticStatus((m) => ({ ...m, [sch.id]: newStatus }));
+    setPendingIds((p) => new Set(p).add(sch.id));
+
+    const clear = () => {
+      setOptimisticStatus((m) => {
+        const { [sch.id]: _omit, ...rest } = m;
+        return rest;
+      });
+      setPendingIds((p) => {
+        const n = new Set(p);
+        n.delete(sch.id);
+        return n;
+      });
+    };
+
     try {
       await updatePiketSchedule(sch.id, { status: newStatus });
-      onRefresh();
+      await Promise.resolve(onRefresh()); // sinkron di latar belakang, tanpa spinner layar penuh
+      clear();
+      showToast('success', `${sch.ustadzName || 'Ustadz'}: ${newStatus === 'sudah_bertugas' ? 'Sudah Bertugas' : 'Terjadwal'}`);
     } catch (err) {
-      console.error(err);
+      clear(); // kembalikan tampilan ke status semula
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast('error', `Gagal mengubah status: ${msg}`);
     }
   };
 
@@ -513,18 +546,30 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
                     </td>
 
                     <td className="py-3.5 px-4 text-center">
-                      <button
-                        onClick={() => handleToggleStatus(sch)}
-                        className={`neo-badge inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black transition-all cursor-pointer ${
-                          sch.status === 'sudah_bertugas'
-                            ? 'bg-[#BBF7D0] text-emerald-950'
-                            : 'bg-[#BAE6FD] text-sky-950'
-                        }`}
-                        title="Klik untuk ubah status tugas"
-                      >
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>{sch.status === 'sudah_bertugas' ? 'Sudah Bertugas' : 'Terjadwal'}</span>
-                      </button>
+                      {(() => {
+                        const shownStatus = optimisticStatus[sch.id] ?? sch.status;
+                        const done = shownStatus === 'sudah_bertugas';
+                        const pending = pendingIds.has(sch.id);
+                        return (
+                          <button
+                            onClick={() => handleToggleStatus(sch)}
+                            disabled={pending}
+                            aria-busy={pending}
+                            aria-pressed={done}
+                            className={`neo-badge inline-flex items-center justify-center gap-1 min-w-[112px] min-h-[32px] px-3 py-1.5 text-[10px] font-black select-none transition-all duration-200 ease-out cursor-pointer active:scale-95 active:shadow-none disabled:cursor-wait disabled:opacity-80 ${
+                              done ? 'bg-[#BBF7D0] text-emerald-950' : 'bg-[#BAE6FD] text-sky-950'
+                            }`}
+                            title="Klik untuk ubah status tugas"
+                          >
+                            {pending ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="w-3 h-3" />
+                            )}
+                            <span>{done ? 'Sudah Bertugas' : 'Terjadwal'}</span>
+                          </button>
+                        );
+                      })()}
                     </td>
 
                     <td className="py-3.5 px-4 text-slate-700 max-w-xs font-medium">
@@ -559,6 +604,18 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
           </table>
         </div>
       </div>
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_#1e293b] text-xs font-bold animate-in fade-in slide-in-from-bottom-2 ${
+            toast.type === 'error' ? 'bg-rose-100 text-rose-950' : 'bg-[#DCFCE7] text-emerald-950'
+          }`}
+        >
+          {toast.text}
+        </div>
+      )}
 
       {/* Modal Add / Edit Jadwal Piket with Neobrutalist Rounded Styling */}
       {(isAddModalOpen || isEditModalOpen) && (
