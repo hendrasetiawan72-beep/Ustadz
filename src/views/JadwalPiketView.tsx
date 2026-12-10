@@ -1,5 +1,5 @@
-import React, { useState, useCallback } from 'react';
-import { todayISO, toISODate, formatPekanBulan } from '../lib/dates';
+import React, { useState, useCallback, useMemo } from 'react';
+import { todayISO, toISODate, formatPekanBulan, NAMA_BULAN } from '../lib/dates';
 import { getStatusTampil, LABEL_STATUS_TAMPIL } from '../lib/piket';
 import {
   CalendarDays,
@@ -21,6 +21,8 @@ import {
   Check,
   Loader2,
   XCircle,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Ustadz, PiketSchedule, AppSettings, RecurringScheduleItem } from '../types';
 import {
@@ -52,6 +54,8 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
   onOpenReportModal,
 }) => {
   const [sessionFilter, setSessionFilter] = useState<'all' | 'night' | 'morning' | 'both'>('all');
+  // Filter bulan: null = belum dipilih (otomatis bulan berjalan jika ada jadwal), 'all' = semua bulan, 'YYYY-MM' = bulan tertentu.
+  const [monthFilterChoice, setMonthFilterChoice] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState<PiketSchedule | null>(null);
@@ -354,10 +358,46 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
       Status: LABEL_STATUS_TAMPIL[getStatusTampil(s, todayStr)],
       Catatan: s.notes || '-',
     }));
-    exportDataToExcel(data, `Jadwal_Piket_Ponpes_Baitul_Arqom_${todayStr}`);
+    exportDataToExcel(
+      data,
+      `Jadwal_Piket_Ponpes_Baitul_Arqom_${monthFilter === 'all' ? todayStr : monthFilter}`
+    );
+  };
+
+  // Daftar bulan yang punya jadwal (urut naik) beserta jumlah jadwalnya.
+  const monthOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    schedules.forEach((s) => {
+      const key = (s.scheduleDate || '').slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(key)) counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([value, count]) => {
+        const [y, m] = value.split('-').map(Number);
+        return { value, count, label: `${NAMA_BULAN[m - 1]} ${y}` };
+      });
+  }, [schedules]);
+
+  const currentMonthKey = todayStr.slice(0, 7);
+  const monthFilter =
+    monthFilterChoice ?? (monthOptions.some((o) => o.value === currentMonthKey) ? currentMonthKey : 'all');
+  const monthIndex = monthOptions.findIndex((o) => o.value === monthFilter);
+  const monthLabel = monthIndex >= 0 ? monthOptions[monthIndex].label : 'Semua Bulan';
+
+  const goPrevMonth = () => {
+    if (monthOptions.length === 0) return;
+    if (monthFilter === 'all') setMonthFilterChoice(monthOptions[monthOptions.length - 1].value);
+    else if (monthIndex > 0) setMonthFilterChoice(monthOptions[monthIndex - 1].value);
+  };
+  const goNextMonth = () => {
+    if (monthOptions.length === 0) return;
+    if (monthFilter === 'all') setMonthFilterChoice(monthOptions[0].value);
+    else if (monthIndex < monthOptions.length - 1) setMonthFilterChoice(monthOptions[monthIndex + 1].value);
   };
 
   const filteredSchedules = schedules.filter((s) => {
+    if (monthFilter !== 'all' && !(s.scheduleDate || '').startsWith(monthFilter)) return false;
     if (sessionFilter === 'all') return true;
     if (sessionFilter === 'both') return s.sessionType === 'both';
     return s.sessionType === sessionFilter || s.sessionType === 'both';
@@ -472,7 +512,11 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 xl:justify-end xl:shrink-0 [&>button]:justify-center [&>button:last-child:nth-child(odd)]:col-span-2 sm:[&>button:last-child:nth-child(odd)]:col-span-1">
           <button
-            onClick={() => onOpenReportModal('jadwal_mingguan', { date: todayISO() })}
+            onClick={() =>
+              monthFilter === 'all'
+                ? onOpenReportModal('jadwal_mingguan', { date: todayISO() })
+                : onOpenReportModal('jadwal_bulanan', { month: monthFilter })
+            }
             className="neo-btn px-3.5 py-2 text-xs font-bold text-slate-900 bg-white hover:bg-slate-50 rounded-xl flex items-center gap-1.5"
           >
             <Printer className="w-3.5 h-3.5 text-slate-700" />
@@ -533,7 +577,66 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
       </div>
 
       {/* Session Filter Tabs */}
-      <div className="bg-white p-3 border-2 border-slate-900 rounded-2xl shadow-[3.5px_3.5px_0px_#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      <div className="bg-white p-3 border-2 border-slate-900 rounded-2xl shadow-[3.5px_3.5px_0px_#1e293b] flex flex-col gap-3 text-xs">
+        {/* Filter Bulan */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={goPrevMonth}
+              disabled={monthOptions.length === 0 || (monthFilter !== 'all' && monthIndex <= 0)}
+              aria-label="Bulan sebelumnya"
+              className="neo-btn w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-xl bg-white text-slate-900 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <label className="relative flex-1 sm:flex-none sm:w-60 min-w-0">
+              <span className="sr-only">Filter bulan</span>
+              <CalendarDays className="w-4 h-4 text-sky-700 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                value={monthFilter}
+                onChange={(e) => setMonthFilterChoice(e.target.value)}
+                className="w-full h-10 border-2 border-slate-900 rounded-xl pl-9 pr-3 bg-[#E0F2FE] text-sky-950 font-black outline-none cursor-pointer"
+              >
+                <option value="all">Semua Bulan ({schedules.length})</option>
+                {monthOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label} ({o.count})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={goNextMonth}
+              disabled={monthOptions.length === 0 || (monthFilter !== 'all' && monthIndex >= monthOptions.length - 1)}
+              aria-label="Bulan berikutnya"
+              className="neo-btn w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-xl bg-white text-slate-900 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+          {monthFilter !== currentMonthKey && monthOptions.some((o) => o.value === currentMonthKey) && (
+            <button
+              type="button"
+              onClick={() => setMonthFilterChoice(currentMonthKey)}
+              className="px-3 h-10 rounded-xl border-2 border-slate-900 bg-[#BBF7D0] text-emerald-950 font-black cursor-pointer"
+            >
+              Bulan Ini
+            </button>
+          )}
+          {monthFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => setMonthFilterChoice('all')}
+              className="px-3 h-10 rounded-xl border-2 border-slate-900/30 text-slate-700 font-bold hover:bg-slate-100 cursor-pointer"
+            >
+              Semua Bulan
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="grid grid-cols-3 sm:flex items-center gap-1.5 bg-[#FAF7F2] p-1.5 rounded-xl border border-slate-900/20">
           <button
             onClick={() => setSessionFilter('all')}
@@ -570,14 +673,15 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
         </div>
 
         <span className="text-slate-600 font-bold font-mono text-[11px] px-2 text-center sm:text-right">
-          Total {filteredSchedules.length} Jadwal
+          {monthLabel} &middot; Total {filteredSchedules.length} Jadwal
         </span>
+        </div>
       </div>
 
       {/* Daftar jadwal: KARTU di HP & tablet, TABEL di layar lebar (xl ke atas) */}
       {filteredSchedules.length === 0 && (
         <div className="bg-white border-2 border-slate-900 rounded-2xl shadow-[4px_4px_0px_#1e293b] p-8 text-center text-xs font-bold text-slate-600">
-          Belum ada jadwal piket untuk sesi ini.
+          Belum ada jadwal piket untuk bulan/sesi ini.
         </div>
       )}
 
