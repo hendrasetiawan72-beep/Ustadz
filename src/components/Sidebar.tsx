@@ -11,11 +11,9 @@ import {
   FileSpreadsheet,
   History,
   Settings,
-  PanelLeftClose,
   X,
   Zap,
 } from 'lucide-react';
-import { OFFICIAL_LOGO_URL } from '../lib/constants';
 import { UserRole } from '../types';
 
 export type NavigationTab =
@@ -36,7 +34,6 @@ interface SidebarProps {
   onSelectTab: (tab: NavigationTab) => void;
   isOpen: boolean;
   onClose: () => void;
-  onToggleCollapse?: () => void;
   userRole?: UserRole;
 }
 
@@ -92,7 +89,7 @@ export const MENU_ITEMS: MenuItem[] = [
   },
   {
     id: 'cetak_ekspor',
-    label: 'Cetak & Ekspor PDF',
+    label: 'Cetak & Ekspor',
     icon: Printer,
     badge: '12 Dokumen',
     badgeBg: 'bg-[#FECDD3] text-rose-950 border-slate-900',
@@ -119,7 +116,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   isOpen,
   onClose,
-  onToggleCollapse,
   userRole = 'admin',
 }) => {
   // Saring menu sesuai role pengguna
@@ -182,13 +178,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {roleLabel}
               </span>
             </div>
+            {/* Tombol tutup hanya di layar kecil; di layar lebar pakai tombol di header */}
             <button
-              onClick={onToggleCollapse || onClose}
-              title="Sembunyikan bilah samping"
-              className="p-1.5 bg-white hover:bg-[#FECDD3] text-slate-900 rounded-lg border-1.5 border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1 text-[11px] font-bold cursor-pointer"
+              onClick={onClose}
+              aria-label="Tutup menu"
+              className="md:hidden min-h-[36px] px-2.5 bg-white hover:bg-[#FECDD3] text-slate-900 rounded-lg border-1.5 border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1 text-[11px] font-bold cursor-pointer"
             >
-              <PanelLeftClose className="w-4 h-4" />
-              <span className="hidden sm:inline text-[10px]">Tutup</span>
+              <X className="w-4 h-4" />
+              <span>Tutup</span>
             </button>
           </div>
 
@@ -236,30 +233,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </div>
 
-          {/* Institution Footer */}
-          <div className="p-3.5 border-t-2 border-slate-900 bg-[#BAE6FD] space-y-2">
-            <div className="flex items-center gap-2.5 min-w-0 p-2 bg-white rounded-xl border-1.5 border-slate-900 shadow-[2px_2px_0px_#1e293b]">
-              <div className="w-8 h-8 rounded-lg bg-[#FEF08A] border border-slate-900 p-0.5 flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
-                <img
-                  src={OFFICIAL_LOGO_URL}
-                  alt="Logo SMK Muhiba"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="font-display text-xs font-black text-slate-950 truncate">SMK Muhiba</p>
-                <p className="text-[10px] font-bold text-slate-700 truncate">SMK Muhammadiyah Bawang</p>
-              </div>
-            </div>
-
-            {/* Developer Credential */}
-            <div className="px-1 flex items-center justify-between text-[10px] font-semibold text-slate-700">
-              <span className="text-[9px] uppercase tracking-wider text-slate-600 font-bold">Portal Absensi</span>
-              <span className="font-mono text-slate-950 font-black">
-                Developed by <span className="bg-white/90 px-1 py-0.2 rounded border border-slate-900/30 text-emerald-950">@hndx07</span>
-              </span>
-            </div>
+          <div className="px-4 py-2.5 border-t-2 border-slate-900 bg-[#BAE6FD] text-[10px] font-bold text-slate-700 flex items-center justify-between">
+            <span className="uppercase tracking-wider">Portal Absensi</span>
+            <span className="font-mono font-black text-slate-950">@hndx07</span>
           </div>
         </div>
       </aside>

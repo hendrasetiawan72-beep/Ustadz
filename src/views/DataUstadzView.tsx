@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { todayISO } from '../lib/dates';
 import { GraduationCap, Plus, Search, Edit2, Trash2, Phone, Mail, FileSpreadsheet } from 'lucide-react';
 import { Ustadz, UserRole } from '../types';
 import { addUstadz, updateUstadz, deleteUstadz } from '../lib/db';
@@ -102,7 +103,7 @@ export const DataUstadzView: React.FC<DataUstadzViewProps> = ({
       Email: u.email || '-',
       Status: u.isActive ? 'Aktif' : 'Nonaktif',
     }));
-    exportDataToExcel(data, `Data_Ustadz_Ponpes_${new Date().toISOString().split('T')[0]}`);
+    exportDataToExcel(data, `Data_Ustadz_Ponpes_${todayISO()}`);
   };
 
   const filteredList = ustadzList.filter((u) => {

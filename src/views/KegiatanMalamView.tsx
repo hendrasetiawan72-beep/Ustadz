@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { todayISO } from '../lib/dates';
 import {
   Moon,
   Save,
@@ -30,7 +31,7 @@ interface KegiatanMalamViewProps {
   attendances: StudentAttendance[];
   settings: AppSettings;
   onRefresh: () => void;
-  onOpenReportModal: (type: ReportType) => void;
+  onOpenReportModal: (type: ReportType, ctx?: { date?: string; month?: string }) => void;
 }
 
 export const KegiatanMalamView: React.FC<KegiatanMalamViewProps> = ({
@@ -43,7 +44,7 @@ export const KegiatanMalamView: React.FC<KegiatanMalamViewProps> = ({
   onOpenReportModal,
 }) => {
   const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
+    todayISO()
   );
   const [selectedUstadzId, setSelectedUstadzId] = useState<string>('');
   const [topic, setTopic] = useState<string>('Kajian Kitab Kuning & Tadarrus Al-Qur’an');
@@ -207,7 +208,7 @@ export const KegiatanMalamView: React.FC<KegiatanMalamViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
-            onClick={() => onOpenReportModal('absensi_malam')}
+            onClick={() => onOpenReportModal('absensi_malam', { date: selectedDate })}
             className="neo-btn px-3.5 py-2 text-xs font-bold text-slate-900 bg-white hover:bg-slate-50 rounded-xl flex items-center gap-1.5"
           >
             <Printer className="w-3.5 h-3.5 text-slate-700" />

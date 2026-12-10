@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { todayISO } from '../lib/dates';
 import {
   ClipboardCheck,
   CheckCheck,
@@ -29,7 +30,7 @@ interface AbsensiHarianViewProps {
   userRole: UserRole;
   settings: AppSettings;
   onRefresh: () => void;
-  onOpenReportModal: (type: 'absensi_harian') => void;
+  onOpenReportModal: (type: 'absensi_harian', ctx?: { date?: string; month?: string }) => void;
 }
 
 export const AbsensiHarianView: React.FC<AbsensiHarianViewProps> = ({
@@ -41,7 +42,7 @@ export const AbsensiHarianView: React.FC<AbsensiHarianViewProps> = ({
   onRefresh,
   onOpenReportModal,
 }) => {
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(todayISO());
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [classFilter, setClassFilter] = useState('all');
@@ -197,7 +198,7 @@ export const AbsensiHarianView: React.FC<AbsensiHarianViewProps> = ({
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => onOpenReportModal('absensi_harian')}
+            onClick={() => onOpenReportModal('absensi_harian', { date: selectedDate })}
             className="px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-1.5 transition-colors"
           >
             <Printer className="w-3.5 h-3.5 text-slate-500" />

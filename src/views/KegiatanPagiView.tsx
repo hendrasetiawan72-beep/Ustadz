@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { todayISO } from '../lib/dates';
 import {
   Sun,
   Save,
@@ -31,7 +32,7 @@ interface KegiatanPagiViewProps {
   attendances: StudentAttendance[];
   settings: AppSettings;
   onRefresh: () => void;
-  onOpenReportModal: (type: 'absensi_pagi') => void;
+  onOpenReportModal: (type: 'absensi_pagi', ctx?: { date?: string; month?: string }) => void;
 }
 
 export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
@@ -43,7 +44,7 @@ export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
   onRefresh,
   onOpenReportModal,
 }) => {
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(todayISO());
   const [selectedUstadzId, setSelectedUstadzId] = useState(ustadzList[0]?.id || '');
   const [topic, setTopic] = useState('Sholat Subuh Berjamaah & Kuliah Subuh');
   const [incidentNotes, setIncidentNotes] = useState('');
@@ -210,7 +211,7 @@ export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
-            onClick={() => onOpenReportModal('absensi_pagi')}
+            onClick={() => onOpenReportModal('absensi_pagi', { date: selectedDate })}
             className="neo-btn px-3.5 py-2 text-xs font-bold text-slate-900 bg-white hover:bg-slate-50 rounded-xl flex items-center gap-1.5"
           >
             <Printer className="w-3.5 h-3.5 text-slate-700" />

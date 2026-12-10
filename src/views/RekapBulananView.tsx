@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { currentMonthISO } from '../lib/dates';
 import {
   BarChart3,
   Calendar,
@@ -28,7 +29,7 @@ interface RekapBulananViewProps {
   attendances: StudentAttendance[];
   userRole: UserRole;
   settings: AppSettings;
-  onOpenReportModal: (type: 'rekap_santri_bulanan' | 'rekap_ustadz_bulanan') => void;
+  onOpenReportModal: (type: 'rekap_santri_bulanan' | 'rekap_ustadz_bulanan', ctx?: { date?: string; month?: string }) => void;
 }
 
 export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
@@ -42,7 +43,7 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
   onOpenReportModal,
 }) => {
   const [activeTab, setActiveTab] = useState<'santri' | 'ustadz' | 'kegiatan'>('santri');
-  const [selectedMonth, setSelectedMonth] = useState('2026-10'); // YYYY-MM
+  const [selectedMonth, setSelectedMonth] = useState(currentMonthISO()); // YYYY-MM
   const [selectedClass, setSelectedClass] = useState('all');
 
   // Filter schedules by selected month
@@ -164,7 +165,7 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={() =>
-              onOpenReportModal(activeTab === 'ustadz' ? 'rekap_ustadz_bulanan' : 'rekap_santri_bulanan')
+              onOpenReportModal(activeTab === 'ustadz' ? 'rekap_ustadz_bulanan' : 'rekap_santri_bulanan', { month: selectedMonth })
             }
             className="neo-btn px-3.5 py-2 text-xs font-bold text-slate-900 bg-white hover:bg-slate-50 rounded-xl flex items-center gap-1.5"
           >

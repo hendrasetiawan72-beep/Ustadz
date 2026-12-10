@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { todayISO } from '../lib/dates';
 import { Users, Plus, Search, Edit2, Trash2, Home, BookOpen, FileSpreadsheet } from 'lucide-react';
 import { Santri, UserRole } from '../types';
 import { addSantri, updateSantri, deleteSantri } from '../lib/db';
@@ -115,7 +116,7 @@ export const DataSantriView: React.FC<DataSantriViewProps> = ({
       Kontak_Wali: s.guardianPhone || '-',
       Status: s.isActive ? 'Aktif' : 'Nonaktif',
     }));
-    exportDataToExcel(data, `Data_Santri_Ponpes_${new Date().toISOString().split('T')[0]}`);
+    exportDataToExcel(data, `Data_Santri_Ponpes_${todayISO()}`);
   };
 
   const filteredList = santriList.filter((s) => {

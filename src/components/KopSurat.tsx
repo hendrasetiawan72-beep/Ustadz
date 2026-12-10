@@ -32,11 +32,11 @@ export const KopSurat: React.FC<KopSuratProps> = ({
               src={settings.logoUrl || OFFICIAL_LOGO_URL}
               alt="Logo Resmi Ponpes Baitul Arqom SMK Muhiba"
               referrerPolicy="no-referrer"
-              className="h-18 w-18 sm:h-22 sm:w-22 object-contain"
+              className="h-16 w-16 sm:h-20 sm:w-20 object-contain"
               onError={() => setImageError(true)}
             />
           ) : (
-            <div className="h-18 w-18 sm:h-22 sm:w-22 rounded-xl bg-emerald-800 text-white flex flex-col items-center justify-center font-bold text-xs p-1 text-center shadow-inner">
+            <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-emerald-800 text-white flex flex-col items-center justify-center font-bold text-xs p-1 text-center shadow-inner">
               <span className="font-extrabold text-[13px] leading-tight">MUHIBA</span>
               <span className="text-[9px] font-semibold tracking-wider opacity-90">BAITUL ARQOM</span>
             </div>

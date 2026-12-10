@@ -1,4 +1,5 @@
 import React from 'react';
+import { todayISO, toISODate } from '../lib/dates';
 import {
   Users,
   GraduationCap,
@@ -58,7 +59,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigate,
 }) => {
   // Current date in YYYY-MM-DD
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = todayISO();
 
   const activeUstadzCount = ustadzList.filter((u) => u.isActive).length;
   const activeSantriCount = santriList.filter((s) => s.isActive).length;
@@ -83,7 +84,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const chartDays = [6, 5, 4, 3, 2, 1, 0].map((offset) => {
     const d = new Date();
     d.setDate(d.getDate() - offset);
-    const dateKey = d.toISOString().split('T')[0];
+    const dateKey = toISODate(d);
     const dayLabel = d.toLocaleDateString('id-ID', { weekday: 'short' });
 
     const sess = sessions.filter((s) => s.activityDate === dateKey);

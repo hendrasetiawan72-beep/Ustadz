@@ -27,6 +27,8 @@ import {
   getAuditLogs,
 } from './lib/db';
 import { getSupabaseClient, isSupabaseConfigured } from './lib/supabase';
+import { currentMonthISO, todayISO, addDays } from './lib/dates';
+import { ReportFilter } from './lib/report';
 import { LoginForm } from './components/LoginForm';
 import { Header } from './components/Header';
 import { SubHeader } from './components/SubHeader';
@@ -86,18 +88,21 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
 
-  // Report Modal State
+  // Report Modal State (periode dihitung di pustaka laporan, bukan di sini)
   const [previewModal, setPreviewModal] = useState<{
     isOpen: boolean;
     type: ReportType;
-    title: string;
-    periodText: string;
+    filter: ReportFilter;
   }>({
     isOpen: false,
     type: 'rekap_santri_bulanan',
-    title: 'Rekap Kehadiran Santri Bulanan',
-    periodText: 'Bulan Berjalan',
+    filter: { date: todayISO(), month: currentMonthISO() },
   });
+
+  const currentTabRef = useRef<NavigationTab>('dashboard');
+  useEffect(() => {
+    currentTabRef.current = currentTab;
+  }, [currentTab]);
 
   // Adjust default tab when role is ustadz_piket
   useEffect(() => {
@@ -199,36 +204,36 @@ export default function App() {
   // posisi scroll, filter, dan modal tetap terjaga.
   const hasLoadedRef = useRef(false);
 
+  // Data induk (Ustadz, santri) jarang berubah, jadi hanya dimuat ulang pada pemuatan
+  // pertama atau saat pengguna berada di menu yang mengubahnya. Pengaturan ringan, selalu dimuat. Refresh
+  // setelah simpan cukup mengambil jadwal, sesi, dan absensi. Log audit dimuat saat dibutuhkan.
+  const MASTER_TABS: NavigationTab[] = ['data_ustadz', 'data_santri', 'pengaturan', 'impor_excel'];
+
   const refreshAllData = useCallback(async () => {
     try {
-      if (!hasLoadedRef.current) setIsLoading(true);
+      const firstLoad = !hasLoadedRef.current;
+      if (firstLoad) setIsLoading(true);
       setDataError(null);
 
-      const [
-        loadedSettings,
-        loadedUstadz,
-        loadedSantri,
-        loadedSchedules,
-        loadedSessions,
-        loadedAttendances,
-        loadedLogs,
-      ] = await Promise.all([
+      const reloadMaster = firstLoad || MASTER_TABS.includes(currentTabRef.current);
+      const today = todayISO();
+
+      const [loadedSettings, master, loadedSchedules, loadedSessions, loadedAttendances] = await Promise.all([
         getAppSettings(),
-        getUstadzList(),
-        getSantriList(),
-        getPiketSchedules(),
+        reloadMaster ? Promise.all([getUstadzList(), getSantriList()]) : Promise.resolve(null),
+        getPiketSchedules({ startDate: addDays(today, -120), endDate: addDays(today, 240) }),
         getActivitySessions({ daysBack: 90 }),
         getStudentAttendances({ daysBack: 90 }),
-        getAuditLogs(100),
       ]);
 
       setSettings(loadedSettings);
-      setUstadzList(loadedUstadz);
-      setSantriList(loadedSantri);
+      if (master) {
+        setUstadzList(master[0]);
+        setSantriList(master[1]);
+      }
       setSchedules(loadedSchedules);
       setSessions(loadedSessions);
       setAttendances(loadedAttendances);
-      setAuditLogs(loadedLogs);
       hasLoadedRef.current = true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -237,7 +242,23 @@ export default function App() {
     } finally {
       setIsLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Log audit hanya untuk admin, dan hanya dimuat saat dashboard / riwayat dibuka
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'admin') return;
+    if (currentTab !== 'dashboard' && currentTab !== 'riwayat_aktivitas') return;
+    let cancelled = false;
+    getAuditLogs(100)
+      .then((logs) => {
+        if (!cancelled) setAuditLogs(logs);
+      })
+      .catch((err) => console.error('Gagal memuat log audit:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser, currentTab, sessions, schedules]);
 
   useEffect(() => {
     if (currentUser) {
@@ -262,12 +283,14 @@ export default function App() {
     }
   };
 
-  const handleOpenPreview = (type: ReportType, title: string, periodText: string) => {
+  const handleOpenPreview = (type: ReportType, ctx?: Partial<ReportFilter>) => {
     setPreviewModal({
       isOpen: true,
       type,
-      title,
-      periodText,
+      filter: {
+        date: ctx?.date || todayISO(),
+        month: ctx?.month || (ctx?.date ? ctx.date.slice(0, 7) : currentMonthISO()),
+      },
     });
   };
 
@@ -356,7 +379,6 @@ export default function App() {
           onSelectTab={setCurrentTab}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
-          onToggleCollapse={() => setSidebarOpen(false)}
           userRole={role}
         />
 
@@ -418,15 +440,7 @@ export default function App() {
                     ustadzList={ustadzList}
                     settings={settings}
                     onRefresh={refreshAllData}
-                    onOpenReportModal={(type) =>
-                      handleOpenPreview(
-                        type,
-                        type === 'jadwal_mingguan'
-                          ? 'Jadwal Piket Ustadz & Ustadzah Mingguan'
-                          : 'Jadwal Piket Ustadz & Ustadzah Bulanan',
-                        'Pekan Berjalan'
-                      )
-                    }
+                    onOpenReportModal={(type, ctx) => handleOpenPreview(type, ctx)}
                   />
                 )}
 
@@ -439,13 +453,7 @@ export default function App() {
                     attendances={attendances}
                     settings={settings}
                     onRefresh={refreshAllData}
-                    onOpenReportModal={(type) =>
-                      handleOpenPreview(
-                        type,
-                        'Absensi Kegiatan Malam (Maghrib - Isya)',
-                        `Tanggal ${new Date().toISOString().split('T')[0]}`
-                      )
-                    }
+                    onOpenReportModal={(type, ctx) => handleOpenPreview(type, ctx)}
                   />
                 )}
 
@@ -458,13 +466,7 @@ export default function App() {
                     attendances={attendances}
                     settings={settings}
                     onRefresh={refreshAllData}
-                    onOpenReportModal={(type) =>
-                      handleOpenPreview(
-                        type,
-                        'Absensi Kegiatan Pagi (Subuh - 06:00 WIB)',
-                        `Tanggal ${new Date().toISOString().split('T')[0]}`
-                      )
-                    }
+                    onOpenReportModal={(type, ctx) => handleOpenPreview(type, ctx)}
                   />
                 )}
 
@@ -478,15 +480,7 @@ export default function App() {
                     attendances={attendances}
                     userRole={role}
                     settings={settings}
-                    onOpenReportModal={(type) =>
-                      handleOpenPreview(
-                        type,
-                        type === 'rekap_ustadz_bulanan'
-                          ? 'Rekap Kehadiran & Kepatuhan Ustadz Bulanan'
-                          : 'Rekap Kehadiran Santri Bulanan',
-                        'Bulan Berjalan'
-                      )
-                    }
+                    onOpenReportModal={(type, ctx) => handleOpenPreview(type, ctx)}
                   />
                 )}
 
@@ -510,15 +504,7 @@ export default function App() {
 
                 {/* 8. Cetak & Ekspor (admin & kepala_pengawas) */}
                 {currentTab === 'cetak_ekspor' && (role === 'admin' || role === 'kepala_pengawas') && (
-                  <CetakEksporView
-                    ustadzList={ustadzList}
-                    santriList={santriList}
-                    schedules={schedules}
-                    sessions={sessions}
-                    attendances={attendances}
-                    settings={settings}
-                    onOpenPreview={handleOpenPreview}
-                  />
+                  <CetakEksporView settings={settings} onOpenPreview={handleOpenPreview} />
                 )}
 
                 {/* 9. Impor Excel (admin only) */}
@@ -572,16 +558,11 @@ export default function App() {
         isOpen={previewModal.isOpen}
         onClose={handleClosePreview}
         reportType={previewModal.type}
-        title={previewModal.title}
-        periodText={previewModal.periodText}
+        filter={previewModal.filter}
         settings={settings}
-        data={{
-          ustadzList,
-          santriList,
-          schedules,
-          sessions,
-          attendances,
-        }}
+        ustadzList={ustadzList}
+        santriList={santriList}
+        cached={{ schedules, sessions, attendances }}
       />
     </div>
   );

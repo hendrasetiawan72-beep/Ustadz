@@ -402,3 +402,50 @@ export async function exportDataToExcel(
   const buffer = await workbook.xlsx.writeBuffer();
   await triggerDownload(buffer, fileName);
 }
+
+// Ekspor laporan resmi: judul + periode di atas, satu lembar per bagian tabel
+export async function exportReportToExcel(
+  report: { title: string; periodText: string; sections: { heading?: string; headers: string[]; rows: (string | number)[][] }[] },
+  fileName: string
+): Promise<void> {
+  const workbook = await getWorkbookInstance();
+
+  report.sections.forEach((section, idx) => {
+    const rawName = section.heading || report.title;
+    const sheetName = rawName.replace(/[\\/?*[\]:]/g, ' ').slice(0, 28).trim() || `Data ${idx + 1}`;
+    const ws = workbook.addWorksheet(`${idx + 1}. ${sheetName}`.slice(0, 31));
+    const cols = section.headers.length;
+
+    ws.addRow([report.title.toUpperCase()]);
+    ws.addRow([`Periode: ${report.periodText}`]);
+    ws.addRow([]);
+    ws.mergeCells(1, 1, 1, Math.max(cols, 1));
+    ws.mergeCells(2, 1, 2, Math.max(cols, 1));
+    ws.getRow(1).font = { bold: true, size: 13 };
+    ws.getRow(1).alignment = { horizontal: 'center' };
+    ws.getRow(2).alignment = { horizontal: 'center' };
+
+    const head = ws.addRow(section.headers);
+    head.font = { bold: true };
+    head.alignment = { horizontal: 'center', vertical: 'middle' };
+    head.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+    });
+
+    section.rows.forEach((r) => {
+      const row = ws.addRow(r);
+      row.eachCell((cell) => {
+        cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+      });
+    });
+
+    section.headers.forEach((h, i) => {
+      const longest = section.rows.reduce((m, r) => Math.max(m, String(r[i] ?? '').length), h.length);
+      ws.getColumn(i + 1).width = Math.min(Math.max(longest + 3, 8), 48);
+    });
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  await triggerDownload(buffer, fileName);
+}

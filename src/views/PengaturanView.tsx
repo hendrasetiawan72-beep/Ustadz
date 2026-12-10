@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toISODate } from '../lib/dates';
 import {
   Settings,
   Save,
@@ -121,8 +122,8 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
       const firstDate = new Date(targetYear, targetMonth, 1);
       const lastDate = new Date(targetYear, targetMonth + 1, 0);
 
-      const startDate = firstDate.toISOString().split('T')[0];
-      const endDate = lastDate.toISOString().split('T')[0];
+      const startDate = toISODate(firstDate);
+      const endDate = toISODate(lastDate);
 
       // Save template to settings too
       await updateAppSettings({

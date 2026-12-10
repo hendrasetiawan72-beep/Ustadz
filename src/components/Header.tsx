@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, ShieldCheck, LogOut, PanelLeftClose, PanelLeft, Database, Zap } from 'lucide-react';
+import { Clock, ShieldCheck, LogOut, PanelLeftClose, PanelLeft, Database } from 'lucide-react';
 import { AppSettings, UserProfile } from '../types';
 import { OFFICIAL_LOGO_URL } from '../lib/constants';
 
@@ -26,13 +26,6 @@ export const Header: React.FC<HeaderProps> = ({
     timeZone: 'Asia/Jakarta',
   });
 
-  const currentDateWIB = new Date().toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Jakarta',
-  });
 
   return (
     <header className="no-print h-16 bg-[#A7F3D0] text-slate-950 border-b-2 border-slate-900 px-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-xs">
@@ -75,22 +68,15 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="hidden lg:flex items-center gap-2.5 text-xs shrink-0">
         <div className="flex items-center gap-1.5 px-3 py-1 bg-white border-1.5 border-slate-900 rounded-full font-bold text-slate-900 shadow-[2px_2px_0px_#1e293b]">
           <Clock className="w-3.5 h-3.5 text-sky-700" />
-          <span>{currentDateWIB}</span>
-          <span className="text-slate-400">&middot;</span>
           <span className="font-mono tabular-nums font-black text-slate-950">{currentTimeWIB} WIB</span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-[11px] px-2.5 py-1 bg-[#FEF08A] border-1.5 border-slate-900 rounded-full font-black text-amber-950 shadow-[2px_2px_0px_#1e293b]">
-          <Database className="w-3 h-3 text-amber-800" />
-          <span className="text-amber-950 font-bold">Status:</span>
-          {isSupabaseLive ? (
-            <span className="font-black text-emerald-900">Supabase Cloud</span>
-          ) : (
-            <span className="font-black px-1.5 py-0.5 bg-amber-400 text-slate-950 border border-slate-900 rounded text-[9px]">
-              MODE DEMO
-            </span>
-          )}
-        </div>
+        {isSupabaseLive && (
+          <div className="flex items-center gap-1.5 text-[11px] px-2.5 py-1 bg-[#DCFCE7] border-1.5 border-slate-900 rounded-full font-black text-emerald-950 shadow-[2px_2px_0px_#1e293b]">
+            <Database className="w-3 h-3 text-emerald-800" />
+            <span>Supabase Cloud</span>
+          </div>
+        )}
       </div>
 
       {/* Zone 3: Role & Logout Action */}
@@ -117,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="px-2.5 sm:px-3 py-1.5 text-xs font-bold text-rose-950 bg-[#FECDD3] hover:bg-[#FDA4AF] border-1.5 border-slate-900 rounded-xl flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_#1e293b] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5 text-rose-800" />
-          <span className="hidden sm:inline">Keluar</span>
+          <span>Keluar</span>
         </button>
       </div>
     </header>

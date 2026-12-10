@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { todayISO, toISODate } from '../lib/dates';
 import {
   CalendarDays,
   Plus,
@@ -38,7 +39,7 @@ interface JadwalPiketViewProps {
   ustadzList: Ustadz[];
   settings: AppSettings;
   onRefresh: () => void;
-  onOpenReportModal: (type: 'jadwal_mingguan' | 'jadwal_bulanan') => void;
+  onOpenReportModal: (type: 'jadwal_mingguan' | 'jadwal_bulanan', ctx?: { date?: string; month?: string }) => void;
 }
 
 export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
@@ -65,7 +66,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
 
   // Form State
   const [formUstadzId, setFormUstadzId] = useState(ustadzList[0]?.id || '');
-  const [formDate, setFormDate] = useState(new Date().toISOString().split('T')[0]);
+  const [formDate, setFormDate] = useState(todayISO());
   const [formSessionType, setFormSessionType] = useState<'night' | 'morning' | 'both'>('both');
   const [formNotes, setFormNotes] = useState('');
   const [formStatus, setFormStatus] = useState<PiketSchedule['status']>('terjadwal');
@@ -87,17 +88,17 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   });
-  const [customStartDate, setCustomStartDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [customStartDate, setCustomStartDate] = useState(() => todayISO());
   const [customEndDate, setCustomEndDate] = useState(() => {
     const d = new Date();
     d.setMonth(d.getMonth() + 1);
-    return d.toISOString().split('T')[0];
+    return toISODate(d);
   });
   const [overwriteExisting, setOverwriteExisting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateFeedback, setGenerateFeedback] = useState<string | null>(null);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = todayISO();
 
   const handleDayPatternChange = (dayIndex: number, field: keyof RecurringScheduleItem, val: unknown) => {
     setRecurringTemplate((prev) => {
@@ -137,20 +138,20 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
         const now = new Date();
         const first = new Date(now.getFullYear(), now.getMonth(), 1);
         const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-        startDate = first.toISOString().split('T')[0];
-        endDate = last.toISOString().split('T')[0];
+        startDate = toISODate(first);
+        endDate = toISODate(last);
       } else if (periodType === 'next_month') {
         const now = new Date();
         const first = new Date(now.getFullYear(), now.getMonth() + 1, 1);
         const last = new Date(now.getFullYear(), now.getMonth() + 2, 0);
-        startDate = first.toISOString().split('T')[0];
-        endDate = last.toISOString().split('T')[0];
+        startDate = toISODate(first);
+        endDate = toISODate(last);
       } else if (periodType === 'custom_month') {
         const [y, m] = customMonth.split('-').map(Number);
         const first = new Date(y, m - 1, 1);
         const last = new Date(y, m, 0);
-        startDate = first.toISOString().split('T')[0];
-        endDate = last.toISOString().split('T')[0];
+        startDate = toISODate(first);
+        endDate = toISODate(last);
       } else {
         startDate = customStartDate;
         endDate = customEndDate;
@@ -196,7 +197,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
 
   const handleOpenAdd = () => {
     const defaultU = ustadzList[0]?.id || '';
-    const defaultD = new Date().toISOString().split('T')[0];
+    const defaultD = todayISO();
     setFormUstadzId(defaultU);
     setFormDate(defaultD);
     setFormSessionType('both');
@@ -377,7 +378,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
-            onClick={() => onOpenReportModal('jadwal_mingguan')}
+            onClick={() => onOpenReportModal('jadwal_mingguan', { date: todayISO() })}
             className="neo-btn px-3.5 py-2 text-xs font-bold text-slate-900 bg-white hover:bg-slate-50 rounded-xl flex items-center gap-1.5"
           >
             <Printer className="w-3.5 h-3.5 text-slate-700" />

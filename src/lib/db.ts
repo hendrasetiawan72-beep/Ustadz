@@ -1162,6 +1162,90 @@ export async function saveStudentAttendanceBatch(
 }
 
 // ==========================================
+// 6b. DATA LAPORAN PER PERIODE (diambil hanya saat pratinjau dokumen dibuka)
+// ==========================================
+export async function getReportDataset(
+  range: { start: string; end: string },
+  needs: { schedules: boolean; sessions: boolean; attendances: boolean }
+): Promise<{ schedules: PiketSchedule[]; sessions: ActivitySession[]; attendances: StudentAttendance[] }> {
+  const supabase = getSupabaseClient();
+
+  if (!(supabase && isSupabaseConfigured())) {
+    const inRange = (d: string) => d >= range.start && d <= range.end;
+    const schedules = loadLocal<PiketSchedule[]>(STORAGE_KEYS.SCHEDULES, INITIAL_SCHEDULES).filter((s) => inRange(s.scheduleDate));
+    const sessions = loadLocal<ActivitySession[]>(STORAGE_KEYS.SESSIONS, INITIAL_ACTIVITY_SESSIONS).filter((s) => inRange(s.activityDate));
+    const ids = new Set(sessions.map((s) => s.id));
+    const attendances = loadLocal<StudentAttendance[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE).filter((a) => ids.has(a.sessionId));
+    return { schedules, sessions, attendances };
+  }
+
+  const schedulesP = needs.schedules
+    ? getPiketSchedules({ startDate: range.start, endDate: range.end })
+    : Promise.resolve([] as PiketSchedule[]);
+
+  const sessionsP = needs.sessions || needs.attendances
+    ? (async () => {
+        const { data, error } = await supabase
+          .from('activity_sessions')
+          .select('id, activity_id, activity_name, session_type, activity_date, start_time, end_time, ustadz_id, ustadz_name, topic, incident_notes, status, created_by, created_at')
+          .gte('activity_date', range.start)
+          .lte('activity_date', range.end)
+          .order('activity_date', { ascending: true })
+          .limit(500);
+        if (error) throw new Error(`Gagal memuat sesi kegiatan: ${error.message}`);
+        return (data || []).map((s) => ({
+          id: s.id,
+          activityId: s.activity_id,
+          activityName: s.activity_name,
+          sessionType: s.session_type,
+          activityDate: s.activity_date,
+          startTime: s.start_time,
+          endTime: s.end_time,
+          ustadzId: s.ustadz_id,
+          ustadzName: s.ustadz_name,
+          topic: s.topic,
+          incidentNotes: s.incident_notes,
+          status: s.status,
+          createdBy: s.created_by,
+          createdAt: s.created_at,
+        })) as ActivitySession[];
+      })()
+    : Promise.resolve([] as ActivitySession[]);
+
+  const [schedules, sessions] = await Promise.all([schedulesP, sessionsP]);
+
+  let attendances: StudentAttendance[] = [];
+  if (needs.attendances && sessions.length > 0) {
+    const ids = sessions.map((s) => s.id);
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += 60) chunks.push(ids.slice(i, i + 60));
+    const parts = await Promise.all(
+      chunks.map(async (chunk) => {
+        const { data, error } = await supabase
+          .from('student_attendance')
+          .select('id, session_id, santri_id, attendance_status, notes, recorded_by, created_at, updated_at')
+          .in('session_id', chunk)
+          .limit(5000);
+        if (error) throw new Error(`Gagal memuat absensi santri: ${error.message}`);
+        return (data || []).map((a) => ({
+          id: a.id,
+          sessionId: a.session_id,
+          santriId: a.santri_id,
+          attendanceStatus: a.attendance_status,
+          notes: a.notes,
+          recordedBy: a.recorded_by,
+          createdAt: a.created_at,
+          updatedAt: a.updated_at,
+        })) as StudentAttendance[];
+      })
+    );
+    attendances = parts.flat();
+  }
+
+  return { schedules, sessions: needs.sessions ? sessions : [], attendances };
+}
+
+// ==========================================
 // 7. AUDIT LOGS
 // ==========================================
 export async function getAuditLogs(limit: number = 100): Promise<AuditLog[]> {
