@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { todayISO, toISODate } from '../lib/dates';
+import { todayISO, toISODate, formatPekanBulan } from '../lib/dates';
+import { getStatusTampil, LABEL_STATUS_TAMPIL } from '../lib/piket';
 import {
   CalendarDays,
   Plus,
@@ -19,6 +20,7 @@ import {
   X,
   Check,
   Loader2,
+  XCircle,
 } from 'lucide-react';
 import { Ustadz, PiketSchedule, AppSettings, RecurringScheduleItem } from '../types';
 import {
@@ -325,7 +327,10 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
       await updatePiketSchedule(sch.id, { status: newStatus });
       await Promise.resolve(onRefresh()); // sinkron di latar belakang, tanpa spinner layar penuh
       clear();
-      showToast('success', `${sch.ustadzName || 'Ustadz'}: ${newStatus === 'sudah_bertugas' ? 'Sudah Bertugas' : 'Terjadwal'}`);
+      showToast(
+        'success',
+        `${sch.ustadzName || 'Ustadz'}: ${LABEL_STATUS_TAMPIL[getStatusTampil({ status: newStatus, scheduleDate: sch.scheduleDate })]}`
+      );
     } catch (err) {
       clear(); // kembalikan tampilan ke status semula
       const msg = err instanceof Error ? err.message : String(err);
@@ -336,6 +341,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
   const handleExportExcel = () => {
     const data = filteredSchedules.map((s, idx) => ({
       No: idx + 1,
+      Pekan: formatPekanBulan(s.scheduleDate),
       Hari: s.dayName,
       Tanggal: s.scheduleDate,
       Nama_Ustadz: s.ustadzName,
@@ -345,7 +351,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
           : s.sessionType === 'night'
           ? 'Kegiatan Malam (Maghrib)'
           : 'Malam & Pagi',
-      Status: s.status,
+      Status: LABEL_STATUS_TAMPIL[getStatusTampil(s, todayStr)],
       Catatan: s.notes || '-',
     }));
     exportDataToExcel(data, `Jadwal_Piket_Ponpes_Baitul_Arqom_${todayStr}`);
@@ -476,7 +482,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
         </div>
 
         <span className="text-slate-600 font-bold font-mono text-[11px] px-2">
-          Total {filteredSchedules.length} Jadwal Terjadwal
+          Total {filteredSchedules.length} Jadwal
         </span>
       </div>
 
@@ -522,7 +528,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
 
                     <td className="py-3.5 px-4 min-w-[180px]">
                       <div className="font-bold text-slate-950 break-words">{sch.ustadzName}</div>
-                      <div className="text-[11px] text-slate-500 font-medium">Pekan: {sch.weekStart}</div>
+                      <div className="text-[11px] text-slate-500 font-medium">{formatPekanBulan(sch.scheduleDate)}</div>
                     </td>
 
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
@@ -549,8 +555,17 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
                     <td className="py-3.5 px-4 text-center">
                       {(() => {
                         const shownStatus = optimisticStatus[sch.id] ?? sch.status;
-                        const done = shownStatus === 'sudah_bertugas';
+                        const tampil = getStatusTampil({ status: shownStatus, scheduleDate: sch.scheduleDate }, todayStr);
+                        const done = tampil === 'sudah_bertugas';
                         const pending = pendingIds.has(sch.id);
+                        const warna =
+                          tampil === 'sudah_bertugas'
+                            ? 'bg-[#BBF7D0] text-emerald-950'
+                            : tampil === 'absen'
+                            ? 'bg-[#FFE4E6] text-rose-950'
+                            : tampil === 'izin_diganti'
+                            ? 'bg-slate-100 text-slate-800'
+                            : 'bg-[#BAE6FD] text-sky-950';
                         return (
                           <button
                             onClick={() => handleToggleStatus(sch)}
@@ -558,16 +573,20 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
                             aria-busy={pending}
                             aria-pressed={done}
                             className={`neo-badge inline-flex items-center justify-center gap-1 min-w-[112px] min-h-[32px] px-3 py-1.5 text-[10px] font-black select-none transition-all duration-200 ease-out cursor-pointer active:scale-95 active:shadow-none disabled:cursor-wait disabled:opacity-80 ${
-                              done ? 'bg-[#BBF7D0] text-emerald-950' : 'bg-[#BAE6FD] text-sky-950'
+                              warna
                             }`}
-                            title="Klik untuk ubah status tugas"
+                            title={done ? 'Klik untuk batalkan status Sudah Bertugas' : 'Klik untuk tandai Sudah Bertugas'}
                           >
                             {pending ? (
                               <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : tampil === 'absen' ? (
+                              <XCircle className="w-3 h-3" />
+                            ) : tampil === 'terjadwal' ? (
+                              <Clock className="w-3 h-3" />
                             ) : (
                               <CheckCircle2 className="w-3 h-3" />
                             )}
-                            <span>{done ? 'Sudah Bertugas' : 'Terjadwal'}</span>
+                            <span>{LABEL_STATUS_TAMPIL[tampil]}</span>
                           </button>
                         );
                       })()}
@@ -663,7 +682,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
                   required
                 />
                 <span className="text-[11px] text-slate-500 mt-1 block font-medium">
-                  Hari: {getDayIndoName(formDate)} &middot; Awal Pekan: {getStartOfWeek(formDate)}
+                  Hari: {getDayIndoName(formDate)} &middot; {formatPekanBulan(formDate)} (mulai {getStartOfWeek(formDate)})
                 </span>
               </div>
 

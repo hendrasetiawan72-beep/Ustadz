@@ -49,6 +49,21 @@ export function startOfWeekISO(iso: string, weekStartsOn = 1): string {
   return toISODate(d);
 }
 
+// Nomor pekan dalam bulan (1 sampai 5).
+// Pekan berjalan Senin - Ahad dan dihitung masuk ke bulan tempat hari Kamisnya berada,
+// sehingga setiap bulan selalu punya pekan 1-4 atau 1-5 tanpa nomor ganda.
+export function pekanDalamBulan(iso: string): { nomor: number; bulan: string; start: string; end: string } {
+  const start = startOfWeekISO(iso, 1);
+  const kamis = addDays(start, 3);
+  const d = parseISODate(kamis) || new Date();
+  return {
+    nomor: Math.ceil(d.getDate() / 7),
+    bulan: kamis.slice(0, 7),
+    start,
+    end: addDays(start, 6),
+  };
+}
+
 export function endOfMonthISO(month: string): string {
   const [y, m] = month.split('-').map(Number);
   return toISODate(new Date(y, m, 0));
@@ -84,6 +99,20 @@ export function formatRentang(startISO: string, endISO: string): string {
     return `${a.getDate()} ${NAMA_BULAN[a.getMonth()]} - ${b.getDate()} ${NAMA_BULAN[b.getMonth()]} ${b.getFullYear()}`;
   }
   return `${formatTanggal(startISO)} - ${formatTanggal(endISO)}`;
+}
+
+// Label singkat untuk kolom tabel: "Pekan 2". Jika pekannya masuk ke bulan lain
+// (mis. 1 Nov 2026 jatuh di pekan terakhir Oktober) ditulis "Pekan 5 Okt".
+export function labelPekanSingkat(iso: string): string {
+  const p = pekanDalamBulan(iso);
+  if (p.bulan === iso.slice(0, 7)) return `Pekan ${p.nomor}`;
+  return `Pekan ${p.nomor} ${NAMA_BULAN_PENDEK[Number(p.bulan.slice(5, 7)) - 1]}`;
+}
+
+// 2026-12-10 -> "Pekan ke-2 Desember 2026"
+export function formatPekanBulan(iso: string): string {
+  const p = pekanDalamBulan(iso);
+  return `Pekan ke-${p.nomor} ${formatBulan(p.bulan)}`;
 }
 
 export function formatWaktuCetak(): string {

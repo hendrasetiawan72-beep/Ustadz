@@ -1,5 +1,6 @@
 import React from 'react';
-import { todayISO, toISODate } from '../lib/dates';
+import { todayISO, toISODate, formatPekanBulan } from '../lib/dates';
+import { getStatusTampil, LABEL_STATUS_TAMPIL } from '../lib/piket';
 import {
   Users,
   GraduationCap,
@@ -428,7 +429,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 Jadwal Piket Ustadz Pekan Ini
               </h3>
               <p className="text-xs text-slate-600 font-medium">
-                Aturan baku: 1 Ustadz bertugas 1 kali per minggu
+                {formatPekanBulan(todayStr)} &middot; Aturan baku: 1 Ustadz bertugas 1 kali per minggu
               </p>
             </div>
             <button
@@ -464,14 +465,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   <span
                     className={`neo-badge px-2.5 py-0.5 text-[10px] font-black ${
-                      sch.status === 'sudah_bertugas'
+                      getStatusTampil(sch, todayStr) === 'sudah_bertugas'
                         ? 'bg-[#DCFCE7] text-emerald-950'
-                        : sch.status === 'terjadwal'
+                        : getStatusTampil(sch, todayStr) === 'absen'
+                        ? 'bg-[#FFE4E6] text-rose-950'
+                        : getStatusTampil(sch, todayStr) === 'terjadwal'
                         ? 'bg-[#E0F2FE] text-sky-950'
                         : 'bg-slate-100 text-slate-700'
                     }`}
                   >
-                    {sch.status === 'sudah_bertugas' ? 'Selesai' : 'Terjadwal'}
+                    {LABEL_STATUS_TAMPIL[getStatusTampil(sch, todayStr)]}
                   </span>
                 </div>
               );

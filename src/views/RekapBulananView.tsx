@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { currentMonthISO } from '../lib/dates';
+import { currentMonthISO, todayISO } from '../lib/dates';
+import { getStatusTampil } from '../lib/piket';
 import {
   BarChart3,
   Calendar,
@@ -53,19 +54,23 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
   const monthAttendances = attendances.filter((a) => monthSessionIds.includes(a.sessionId));
 
   // Compute Ustadz stats
+  const hariIni = todayISO();
   const ustadzStats = ustadzList.map((u) => {
     const uSch = monthSchedules.filter((s) => s.ustadzId === u.id);
     const totalJadwal = uSch.length;
-    const terlaksana = uSch.filter((s) => s.status === 'sudah_bertugas').length;
-    const diganti = uSch.filter((s) => s.status === 'izin_diganti').length;
-    const belum = totalJadwal - terlaksana - diganti;
+    const tampil = uSch.map((s) => getStatusTampil(s, hariIni));
+    const terlaksana = tampil.filter((t) => t === 'sudah_bertugas').length;
+    const diganti = tampil.filter((t) => t === 'izin_diganti').length;
+    const absen = tampil.filter((t) => t === 'absen').length;
+    const terjadwal = tampil.filter((t) => t === 'terjadwal').length;
     const pct = totalJadwal > 0 ? Math.round((terlaksana / totalJadwal) * 100) : 0;
     return {
       ustadz: u,
       totalJadwal,
       terlaksana,
       diganti,
-      belum,
+      absen,
+      terjadwal,
       pct,
     };
   });
@@ -134,8 +139,9 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
         NBM: item.ustadz.employeeNumber,
         Nama_Ustadz: item.ustadz.fullName,
         Total_Jadwal: item.totalJadwal,
-        Terlaksana: item.terlaksana,
-        Belum_Bertugas: item.belum,
+        Sudah_Bertugas: item.terlaksana,
+        Absen: item.absen,
+        Terjadwal: item.terjadwal,
         Diganti_Izin: item.diganti,
         Persentase_Kepatuhan: `${item.pct}%`,
       }));
@@ -272,7 +278,7 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
 
         <div className="bg-[#E0F2FE] border-2 border-slate-900 rounded-2xl p-4 shadow-[3px_3px_0px_#1e293b]">
           <span className="text-[10px] font-black text-sky-950 uppercase tracking-wider block">
-            Jadwal Piket Terlaksana
+            Jadwal Piket Sudah Bertugas
           </span>
           <span className="font-display text-2xl font-black text-sky-950 font-mono tabular-nums">
             {monthSchedules.filter((s) => s.status === 'sudah_bertugas').length} / {monthSchedules.length}
@@ -355,8 +361,9 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
                   <th className="p-3">NBM</th>
                   <th className="p-3">Nama Ustadz</th>
                   <th className="p-3 text-center">Jumlah Jadwal</th>
-                  <th className="p-3 text-center text-emerald-900">Terlaksana</th>
-                  <th className="p-3 text-center text-amber-900">Belum Bertugas</th>
+                  <th className="p-3 text-center text-emerald-900">Sudah Bertugas</th>
+                  <th className="p-3 text-center text-rose-900">Absen</th>
+                  <th className="p-3 text-center text-sky-900">Terjadwal</th>
                   <th className="p-3 text-center text-sky-900">Izin / Diganti</th>
                   <th className="p-3 text-center font-black">% Kepatuhan</th>
                   <th className="p-3 text-center">Status Evaluasi</th>
@@ -370,7 +377,8 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
                     <td className="p-3 font-bold text-slate-950">{item.ustadz.fullName}</td>
                     <td className="p-3 text-center font-mono font-bold">{item.totalJadwal}</td>
                     <td className="p-3 text-center font-mono font-bold text-emerald-800">{item.terlaksana}</td>
-                    <td className="p-3 text-center font-mono text-amber-800">{item.belum}</td>
+                    <td className="p-3 text-center font-mono text-rose-800">{item.absen}</td>
+                    <td className="p-3 text-center font-mono text-slate-700">{item.terjadwal}</td>
                     <td className="p-3 text-center font-mono text-sky-800">{item.diganti}</td>
                     <td className="p-3 text-center font-bold font-mono">
                       <span

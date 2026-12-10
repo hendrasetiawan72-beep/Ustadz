@@ -13,8 +13,12 @@ import {
   formatBulan,
   formatRentang,
   formatTanggal,
+  labelPekanSingkat,
+  pekanDalamBulan,
   startOfWeekISO,
+  todayISO,
 } from './dates';
+import { getStatusTampil, labelStatusPiket } from './piket';
 
 export interface ReportFilter {
   date: string; // YYYY-MM-DD
@@ -98,7 +102,8 @@ export function getPeriodText(type: ReportType, f: ReportFilter, weekStartsOn = 
   if (kind === 'hari') return formatTanggal(f.date, 'hari');
   if (kind === 'pekan') {
     const r = getReportRange(type, f, weekStartsOn);
-    return `Pekan ${formatRentang(r.start, r.end)}`;
+    const pk = pekanDalamBulan(r.start);
+    return `Pekan ke-${pk.nomor} ${formatBulan(pk.bulan)} (${formatRentang(r.start, r.end)})`;
   }
   return formatBulan(f.month);
 }
@@ -166,13 +171,6 @@ const SESI_JADWAL: Record<string, string> = {
   both: 'Malam & Pagi',
 };
 
-const STATUS_JADWAL: Record<string, string> = {
-  sudah_bertugas: 'Sudah Bertugas',
-  terjadwal: 'Terjadwal',
-  izin_diganti: 'Izin / Diganti',
-  belum_bertugas: 'Belum Bertugas',
-};
-
 const STATUS_HADIR: Record<string, string> = {
   hadir: 'Hadir',
   izin: 'Izin',
@@ -200,54 +198,55 @@ function countStatus(list: StudentAttendance[], s: string): number {
 
 // ---------- Pembangun section ----------
 function sectionJadwal(schedules: PiketSchedule[], ustadzMap: Map<string, Ustadz>): ReportSection {
+  const hari = todayISO();
   return {
-    headers: ['No', 'Hari / Tanggal', 'Petugas Piket', 'NBM', 'Sesi', 'Status', 'Catatan'],
-    align: ['center', 'left', 'left', 'left', 'center', 'center', 'left'],
+    headers: ['No', 'Pekan', 'Hari / Tanggal', 'Petugas Piket', 'NBM', 'Sesi', 'Status', 'Catatan'],
+    align: ['center', 'center', 'left', 'left', 'left', 'center', 'center', 'left'],
     emptyText: 'Belum ada jadwal piket pada periode ini.',
     rows: schedules.map((s, i) => [
       i + 1,
+      labelPekanSingkat(s.scheduleDate),
       `${s.dayName}, ${formatTanggal(s.scheduleDate, 'pendek')}`,
       s.ustadzName || ustadzMap.get(s.ustadzId)?.fullName || '-',
       ustadzMap.get(s.ustadzId)?.employeeNumber || '-',
       SESI_JADWAL[s.sessionType] || '-',
-      STATUS_JADWAL[s.status] || s.status,
+      labelStatusPiket(s, hari),
       s.notes || (s.overrideReason ? `Pengecualian: ${s.overrideReason}` : '-'),
     ]),
   };
 }
 
 function sectionRealisasi(schedules: PiketSchedule[], ustadzMap: Map<string, Ustadz>): ReportSection {
+  const hari = todayISO();
   return {
-    headers: ['No', 'Hari / Tanggal', 'Petugas Piket', 'Sesi', 'Realisasi', 'Keterangan'],
-    align: ['center', 'left', 'left', 'center', 'center', 'left'],
+    headers: ['No', 'Pekan', 'Hari / Tanggal', 'Petugas Piket', 'Sesi', 'Realisasi', 'Keterangan'],
+    align: ['center', 'center', 'left', 'left', 'center', 'center', 'left'],
     emptyText: 'Belum ada jadwal piket pada bulan ini.',
     rows: schedules.map((s, i) => [
       i + 1,
+      labelPekanSingkat(s.scheduleDate),
       `${s.dayName}, ${formatTanggal(s.scheduleDate, 'pendek')}`,
       s.ustadzName || ustadzMap.get(s.ustadzId)?.fullName || '-',
       SESI_JADWAL[s.sessionType] || '-',
-      s.status === 'sudah_bertugas'
-        ? 'Terlaksana'
-        : s.status === 'izin_diganti'
-        ? 'Izin / Diganti'
-        : s.status === 'terjadwal'
-        ? 'Terjadwal'
-        : 'Belum Bertugas',
+      labelStatusPiket(s, hari),
       s.notes || '-',
     ]),
   };
 }
 
 function sectionRekapUstadz(ustadzList: Ustadz[], schedules: PiketSchedule[]): ReportSection {
+  const hari = todayISO();
   const rows: (string | number)[][] = [];
   let no = 0;
   ustadzList.forEach((u) => {
     const mine = schedules.filter((s) => s.ustadzId === u.id);
     if (!u.isActive && mine.length === 0) return;
     const total = mine.length;
-    const done = mine.filter((s) => s.status === 'sudah_bertugas').length;
-    const diganti = mine.filter((s) => s.status === 'izin_diganti').length;
-    const belum = total - done - diganti;
+    const tampil = mine.map((s) => getStatusTampil(s, hari));
+    const done = tampil.filter((t) => t === 'sudah_bertugas').length;
+    const diganti = tampil.filter((t) => t === 'izin_diganti').length;
+    const absen = tampil.filter((t) => t === 'absen').length;
+    const terjadwal = tampil.filter((t) => t === 'terjadwal').length;
     const p = pct(done, total);
     no += 1;
     rows.push([
@@ -257,14 +256,15 @@ function sectionRekapUstadz(ustadzList: Ustadz[], schedules: PiketSchedule[]): R
       total,
       done,
       diganti,
-      belum,
+      absen,
+      terjadwal,
       `${p}%`,
       total === 0 ? 'Tidak terjadwal' : p >= 80 ? 'Disiplin' : p >= 50 ? 'Cukup' : 'Perlu Pembinaan',
     ]);
   });
   return {
-    headers: ['No', 'Nama Ustadz / Ustadzah', 'NBM', 'Jadwal', 'Terlaksana', 'Izin / Diganti', 'Belum', '%', 'Keterangan'],
-    align: ['center', 'left', 'left', 'center', 'center', 'center', 'center', 'center', 'left'],
+    headers: ['No', 'Nama Ustadz / Ustadzah', 'NBM', 'Jadwal', 'Sudah Bertugas', 'Izin / Diganti', 'Absen', 'Terjadwal', '%', 'Keterangan'],
+    align: ['center', 'left', 'left', 'center', 'center', 'center', 'center', 'center', 'center', 'left'],
     emptyText: 'Belum ada data Ustadz.',
     rows,
   };
@@ -346,11 +346,15 @@ export function buildReport(
   }
 
   if (type === 'realisasi_piket') {
-    const done = schedules.filter((s) => s.status === 'sudah_bertugas').length;
+    const hari = todayISO();
+    const done = schedules.filter((s) => getStatusTampil(s, hari) === 'sudah_bertugas').length;
+    const absen = schedules.filter((s) => getStatusTampil(s, hari) === 'absen').length;
     return {
       ...base,
       sections: [sectionRealisasi(schedules, ustadzMap)],
-      summary: schedules.length ? `Terlaksana ${done} dari ${schedules.length} jadwal (${pct(done, schedules.length)}%)` : '',
+      summary: schedules.length
+        ? `Sudah bertugas ${done} dari ${schedules.length} jadwal (${pct(done, schedules.length)}%)${absen ? `, absen ${absen}` : ''}`
+        : '',
     };
   }
 
@@ -479,7 +483,7 @@ export function buildReport(
           ['Jumlah sesi kegiatan', sessions.length],
           ['Sesi malam / pagi', `${sessions.filter((s) => s.sessionType === 'night').length} / ${sessions.filter((s) => s.sessionType === 'morning').length}`],
           ['Rata-rata kehadiran santri', `${avg}%`],
-          ['Jadwal piket terlaksana', `${jadwalDone} dari ${schedules.length}`],
+          ['Jadwal piket sudah bertugas', `${jadwalDone} dari ${schedules.length}`],
         ],
       },
       { heading: 'B. Rekap Kepatuhan Piket Ustadz', ...sectionRekapUstadz(ds.ustadzList, schedules) },
