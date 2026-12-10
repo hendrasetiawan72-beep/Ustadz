@@ -39,6 +39,8 @@ export interface ReportSection {
   rows: (string | number)[][];
   align: ('left' | 'center')[];
   emptyText: string;
+  // Kolom tanda tangan penerima: baris dibuat tinggi, nomor urut berselang-seling kiri/kanan
+  signatureCol?: number;
 }
 
 export interface ReportTable {
@@ -49,6 +51,8 @@ export interface ReportTable {
   landscape: boolean;
   sections: ReportSection[];
   summary?: string;
+  // Paragraf pembuka di atas tabel (mis. pernyataan penerimaan)
+  intro?: string;
 }
 
 export interface ReportMeta {
@@ -69,6 +73,7 @@ export const REPORT_CATALOG: ReportMeta[] = [
   { id: 'absensi_pagi', title: 'Absensi Kegiatan Pagi (Subuh - 06:00 WIB)', description: 'Kehadiran santri pada sesi pagi di tanggal terpilih.', category: 'absensi', badge: 'Subuh', badgeBg: 'bg-[#FEF08A] text-amber-950' },
   { id: 'rekap_santri_bulanan', title: 'Rekap Kehadiran Santri Bulanan', description: 'Akumulasi Hadir, Izin, Sakit, Alpa, Terlambat, dan persentase per santri.', category: 'rekap', badge: 'Santri', badgeBg: 'bg-[#BBF7D0] text-emerald-950' },
   { id: 'rekap_ustadz_bulanan', title: 'Rekap Kehadiran Ustadz Bulanan', description: 'Kepatuhan setiap Ustadz terhadap jadwal piket dalam satu bulan.', category: 'rekap', badge: 'Ustadz', badgeBg: 'bg-[#DCFCE7] text-emerald-950' },
+  { id: 'insentif_ustadz_bulanan', title: 'Tanda Terima Insentif Ustadz/Ustadzah Bulanan', description: 'Daftar Ustadz/Ustadzah yang sudah bertugas pada bulan terpilih, lengkap dengan kolom tanda tangan penerimaan insentif.', category: 'rekap', badge: 'Insentif', badgeBg: 'bg-[#FEF08A] text-amber-950' },
   { id: 'laporan_kegiatan', title: 'Laporan Kegiatan Pesantren', description: 'Daftar sesi, materi, Ustadz bertugas, dan waktu pelaksanaan.', category: 'rekap', badge: 'Materi & Sesi', badgeBg: 'bg-[#FEF9C3] text-amber-950' },
   { id: 'santri_ketidakhadiran_tinggi', title: 'Daftar Santri Ketidakhadiran Tinggi', description: 'Santri dengan Alpa, Sakit, dan Izin terbanyak untuk tindak lanjut.', category: 'khusus', badge: 'Evaluasi', badgeBg: 'bg-[#FFE4E6] text-rose-950' },
   { id: 'catatan_kejadian', title: 'Laporan Catatan Kejadian', description: 'Catatan kejadian khusus yang dicatat pada sesi kegiatan.', category: 'khusus', badge: 'Berita Acara', badgeBg: 'bg-[#FFE4E6] text-rose-950' },
@@ -115,6 +120,7 @@ export function getReportNeeds(type: ReportType): { schedules: boolean; sessions
     case 'jadwal_bulanan':
     case 'realisasi_piket':
     case 'rekap_ustadz_bulanan':
+    case 'insentif_ustadz_bulanan':
       return { schedules: true, sessions: false, attendances: false };
     case 'laporan_kegiatan':
     case 'catatan_kejadian':
@@ -360,6 +366,43 @@ export function buildReport(
 
   if (type === 'rekap_ustadz_bulanan') {
     return { ...base, sections: [sectionRekapUstadz(ds.ustadzList, schedules)] };
+  }
+
+  if (type === 'insentif_ustadz_bulanan') {
+    const hari = todayISO();
+    // Hanya jadwal berstatus "Sudah Bertugas" yang berhak atas insentif
+    const bertugas = schedules.filter((s) => getStatusTampil(s, hari) === 'sudah_bertugas');
+    const perUstadz = new Map<string, PiketSchedule[]>();
+    bertugas.forEach((s) => {
+      const arr = perUstadz.get(s.ustadzId);
+      if (arr) arr.push(s);
+      else perUstadz.set(s.ustadzId, [s]);
+    });
+    const daftar = Array.from(perUstadz.entries())
+      .map(([id, list]) => ({ id, list, nama: ustadzMap.get(id)?.fullName || list[0].ustadzName || '-' }))
+      .sort((a, b) => byText(a.nama, b.nama));
+    const rows = daftar.map((x, i) => [
+      i + 1,
+      x.nama,
+      ustadzMap.get(x.id)?.employeeNumber || '-',
+      x.list.map((s) => Number(s.scheduleDate.slice(8, 10))).join(', '),
+      x.list.length,
+      '',
+      `${i + 1}.`,
+    ]);
+    const instansi = settings.institutionName || 'Ponpes Baitul Arqom';
+    return {
+      ...base,
+      intro: `Yang bertanda tangan di bawah ini adalah Ustadz/Ustadzah pembina piket ${instansi} menyatakan telah menerima insentif piket bulan ${formatBulan(f.month)} sesuai jumlah tugas piket yang telah dilaksanakan (berstatus "Sudah Bertugas"), dengan rincian sebagai berikut:`,
+      sections: [{
+        headers: ['No', 'Nama Ustadz / Ustadzah', 'NBM', 'Tanggal Bertugas', 'Jumlah Tugas', 'Jumlah Diterima (Rp)', 'Tanda Tangan'],
+        align: ['center', 'left', 'left', 'left', 'center', 'center', 'left'],
+        rows,
+        signatureCol: 6,
+        emptyText: 'Belum ada Ustadz/Ustadzah berstatus "Sudah Bertugas" pada bulan ini.',
+      }],
+      summary: daftar.length ? `Total: ${daftar.length} Ustadz/Ustadzah, ${bertugas.length} tugas piket terlaksana.` : '',
+    };
   }
 
   if (type === 'absensi_harian' || type === 'absensi_malam' || type === 'absensi_pagi') {

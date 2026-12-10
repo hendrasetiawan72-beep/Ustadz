@@ -170,6 +170,7 @@ export type ReportType =
   | 'absensi_pagi'
   | 'rekap_santri_bulanan'
   | 'rekap_ustadz_bulanan'
+  | 'insentif_ustadz_bulanan'
   | 'laporan_kegiatan'
   | 'santri_ketidakhadiran_tinggi'
   | 'catatan_kejadian'

@@ -158,8 +158,8 @@ export const ManajemenPenggunaView: React.FC<ManajemenPenggunaViewProps> = ({
 
       {/* Modal Add User */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 border border-slate-200 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="my-auto bg-white rounded-2xl shadow-xl w-full max-w-md p-6 border border-slate-200 text-xs">
             <h3 className="text-base font-bold text-slate-900 mb-1">
               Tambah Akun Pengguna Baru
             </h3>

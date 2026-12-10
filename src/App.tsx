@@ -33,6 +33,7 @@ import { LoginForm } from './components/LoginForm';
 import { Header } from './components/Header';
 import { SubHeader } from './components/SubHeader';
 import { Sidebar, NavigationTab } from './components/Sidebar';
+import { BottomNav } from './components/BottomNav';
 import { ReportPreviewModal } from './components/ReportPreviewModal';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
@@ -102,6 +103,19 @@ export default function App() {
   const currentTabRef = useRef<NavigationTab>('dashboard');
   useEffect(() => {
     currentTabRef.current = currentTab;
+  }, [currentTab]);
+
+  // Sidebar terbuka otomatis di layar lebar, tertutup saat layar menyempit (HP/tablet)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setSidebarOpen(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Pindah menu -> mulai dari atas halaman
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
   }, [currentTab]);
 
   // Adjust default tab when role is ustadz_piket
@@ -337,7 +351,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen bg-[#FAF7F2] flex flex-col selection:bg-amber-200 selection:text-amber-950 ${
+      className={`min-h-dvh bg-[#FAF7F2] flex flex-col selection:bg-amber-200 selection:text-amber-950 ${
         previewModal.isOpen ? 'print:bg-white print:min-h-0 print:p-0 print:m-0 print:block' : ''
       }`}
     >
@@ -383,8 +397,8 @@ export default function App() {
         />
 
         {/* Viewport Content Canvas */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-6 md:p-8 bg-[#FAF7F2] min-w-0 transition-all duration-300">
-          <div className="max-w-7xl mx-auto pb-12 min-w-0">
+        <main className="flex-1 overflow-y-auto p-3 pb-32 sm:p-6 sm:pb-32 lg:p-8 bg-[#FAF7F2] min-w-0 transition-all duration-300">
+          <div className="max-w-7xl mx-auto lg:pb-12 min-w-0">
             {dataError && (
               <div className="mb-6 p-4 bg-[#FFE4E6] border-2 border-slate-900 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[3px_3px_0px_#1e293b]">
                 <div className="flex items-center gap-2 text-rose-950 text-xs font-bold">
@@ -536,7 +550,7 @@ export default function App() {
             )}
 
             {/* Global Application Footer */}
-            <footer className="no-print mt-12 pt-6 border-t-2 border-slate-900/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+            <footer className="no-print mt-10 lg:mt-12 pt-6 border-t-2 border-slate-900/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
               <div className="flex items-center gap-2 text-center sm:text-left">
                 <span className="font-extrabold text-slate-900">{settings.institutionName || 'Ponpes Baitul Arqom'}</span>
                 <span>&middot;</span>
@@ -552,6 +566,15 @@ export default function App() {
           </div>
         </main>
       </div>
+
+      {/* Navigasi bawah (HP & tablet): tombol yang paling sering dipakai untuk absen */}
+      <BottomNav
+        currentTab={currentTab}
+        onSelectTab={setCurrentTab}
+        onOpenMenu={() => setSidebarOpen((v) => !v)}
+        isMenuOpen={sidebarOpen}
+        userRole={role}
+      />
 
       {/* Document Preview Modal */}
       <ReportPreviewModal

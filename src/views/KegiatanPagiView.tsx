@@ -193,15 +193,15 @@ export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
-      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-4 sm:p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1">
             <span className="neo-badge px-3 py-0.5 text-[10px] font-black bg-[#FEF08A] text-amber-950 uppercase tracking-wider inline-flex items-center gap-1">
               <Sun className="w-3.5 h-3.5 text-amber-700" />
               Sesi Subuh &ndash; 06.00 WIB
             </span>
           </div>
-          <h2 className="font-display text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+          <h2 className="font-display text-lg sm:text-2xl font-black text-slate-950 tracking-tight text-balance">
             Absensi Kegiatan Pagi Santri
           </h2>
           <p className="text-xs text-slate-600 mt-0.5 font-medium">
@@ -209,7 +209,7 @@ export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 xl:justify-end xl:shrink-0 [&>button]:justify-center [&>button:last-child:nth-child(odd)]:col-span-2 sm:[&>button:last-child:nth-child(odd)]:col-span-1">
           <button
             onClick={() => onOpenReportModal('absensi_pagi', { date: selectedDate })}
             className="neo-btn px-3.5 py-2 text-xs font-bold text-slate-900 bg-white hover:bg-slate-50 rounded-xl flex items-center gap-1.5"
@@ -229,7 +229,7 @@ export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
           <button
             onClick={handleSaveAttendance}
             disabled={isSaving}
-            className="neo-btn px-4 py-2 text-xs font-black text-amber-950 bg-[#FDE047] hover:bg-[#FACC15] disabled:opacity-50 rounded-xl flex items-center gap-1.5 cursor-pointer"
+            className="neo-btn px-4 py-2 text-xs font-black text-amber-950 bg-[#FDE047] hover:bg-[#FACC15] disabled:opacity-50 rounded-xl hidden lg:flex items-center gap-1.5 cursor-pointer"
           >
             <Save className="w-4 h-4 text-amber-900" />
             <span>{isSaving ? 'Menyimpan...' : 'Simpan Absensi'}</span>
@@ -245,7 +245,7 @@ export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
       )}
 
       {/* Control Session Bar */}
-      <div className="bg-white border-2 border-slate-900 rounded-2xl p-5 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
+      <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block font-bold text-slate-800 mb-1.5 uppercase text-[10px] tracking-wider">
@@ -379,14 +379,14 @@ export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
                 </div>
 
                 {/* 4 Neobrutalist Rounded Status Buttons */}
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 sm:shrink-0">
                   {(['hadir', 'izin', 'sakit', 'alpa'] as AttendanceStatus[]).map((st) => {
                     const isSelected = currentStatus === st;
                     return (
                       <button
                         key={st}
                         onClick={() => handleSetStatus(s.id, st)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                        className={`px-1.5 sm:px-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-center rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide sm:tracking-wider transition-all cursor-pointer ${
                           isSelected
                             ? st === 'hadir'
                               ? 'bg-[#BBF7D0] text-emerald-950 border-2 border-slate-900 shadow-[2px_2px_0px_#1e293b]'
@@ -424,6 +424,18 @@ export const KegiatanPagiView: React.FC<KegiatanPagiViewProps> = ({
             );
           })}
         </div>
+      </div>
+      {/* Bilah simpan melayang (HP & tablet): selalu terjangkau jempol, tepat di atas navigasi bawah */}
+      <div className="no-print lg:hidden fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 px-3 pb-2 pointer-events-none">
+        <button
+          type="button"
+          onClick={handleSaveAttendance}
+          disabled={isSaving}
+          className="neo-btn pointer-events-auto w-full max-w-2xl mx-auto min-h-[48px] px-4 py-2.5 text-sm font-black text-slate-950 bg-[#BBF7D0] hover:bg-[#86EFAC] disabled:opacity-60 rounded-xl flex items-center justify-center gap-2"
+        >
+          <Save className="w-4 h-4" />
+          <span>{isSaving ? 'Menyimpan...' : `Simpan Absensi · ${hadirCount} hadir`}</span>
+        </button>
       </div>
     </div>
   );

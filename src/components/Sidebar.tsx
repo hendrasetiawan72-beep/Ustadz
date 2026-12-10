@@ -91,7 +91,7 @@ export const MENU_ITEMS: MenuItem[] = [
     id: 'cetak_ekspor',
     label: 'Cetak & Ekspor',
     icon: Printer,
-    badge: '12 Dokumen',
+    badge: '13 Dokumen',
     badgeBg: 'bg-[#FECDD3] text-rose-950 border-slate-900',
   },
   {
@@ -157,19 +157,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 md:hidden"
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
         />
       )}
 
       {/* Sidebar Container: High-Contrast Pastel Sky Blue */}
       <aside
-        className={`no-print fixed md:static inset-y-0 left-0 z-40 bg-[#E0F2FE] border-r-2 border-slate-900 flex flex-col justify-between transition-all duration-300 ease-in-out shrink-0 shadow-sm ${
+        className={`no-print fixed lg:static inset-y-0 left-0 z-40 bg-[#E0F2FE] border-r-2 border-slate-900 flex flex-col justify-between transition-all duration-300 ease-in-out shrink-0 shadow-sm ${
           isOpen
-            ? 'w-72 translate-x-0 opacity-100 shadow-[6px_0px_0px_rgba(30,41,59,0.15)] md:shadow-none'
-            : '-translate-x-full md:translate-x-0 md:w-0 md:opacity-0 md:-ml-0 overflow-hidden pointer-events-none md:border-r-0'
+            ? 'w-72 max-w-[85vw] lg:max-w-none translate-x-0 opacity-100 shadow-[6px_0px_0px_rgba(30,41,59,0.15)] lg:shadow-none'
+            : '-translate-x-full lg:translate-x-0 w-72 max-w-[85vw] lg:max-w-none lg:w-0 lg:opacity-0 overflow-hidden pointer-events-none lg:border-r-0'
         }`}
       >
-        <div className="flex flex-col h-full w-72 overflow-hidden bg-[#E0F2FE]">
+        <div className="flex flex-col h-full w-72 max-w-[85vw] lg:max-w-none overflow-hidden bg-[#E0F2FE]">
           {/* Header in Sidebar with Hide Toggle */}
           <div className="flex items-center justify-between px-4 py-3.5 border-b-2 border-slate-900 bg-[#BAE6FD]">
             <div className="flex items-center gap-2">
@@ -182,7 +182,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={onClose}
               aria-label="Tutup menu"
-              className="md:hidden min-h-[36px] px-2.5 bg-white hover:bg-[#FECDD3] text-slate-900 rounded-lg border-1.5 border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1 text-[11px] font-bold cursor-pointer"
+              className="lg:hidden min-h-[40px] px-2.5 bg-white hover:bg-[#FECDD3] text-slate-900 rounded-lg border-1.5 border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1 text-[11px] font-bold cursor-pointer"
             >
               <X className="w-4 h-4" />
               <span>Tutup</span>
@@ -203,11 +203,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   key={item.id}
                   onClick={() => {
                     onSelectTab(item.id);
-                    if (window.innerWidth < 768) {
+                    if (window.innerWidth < 1024) {
                       onClose();
                     }
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+                  className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
                     isActive
                       ? 'bg-[#FEF08A] text-slate-950 border-1.5 border-slate-900 shadow-[3px_3px_0px_#1e293b]'
                       : 'text-slate-800 hover:bg-white hover:text-slate-950 hover:border-slate-900/40 border border-transparent'
@@ -233,7 +233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </div>
 
-          <div className="px-4 py-2.5 border-t-2 border-slate-900 bg-[#BAE6FD] text-[10px] font-bold text-slate-700 flex items-center justify-between">
+          <div className="px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] border-t-2 border-slate-900 bg-[#BAE6FD] text-[10px] font-bold text-slate-700 flex items-center justify-between">
             <span className="uppercase tracking-wider">Portal Absensi</span>
             <span className="font-mono font-black text-slate-950">@hndx07</span>
           </div>

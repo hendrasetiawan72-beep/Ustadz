@@ -28,14 +28,14 @@ export const Header: React.FC<HeaderProps> = ({
 
 
   return (
-    <header className="no-print h-16 bg-[#A7F3D0] text-slate-950 border-b-2 border-slate-900 px-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-xs">
+    <header className="no-print h-14 sm:h-16 bg-[#A7F3D0] text-slate-950 border-b-2 border-slate-900 px-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-xs">
       {/* Zone 1: Sidebar Toggle & Institutional Branding */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           onClick={onToggleSidebar}
           aria-label={isSidebarOpen ? 'Sembunyikan bilah samping' : 'Tampilkan bilah samping'}
           title={isSidebarOpen ? 'Sembunyikan bilah samping' : 'Tampilkan bilah samping'}
-          className="p-2 bg-white hover:bg-[#FEF08A] text-slate-950 rounded-xl border-1.5 border-slate-900 shadow-[2px_2px_0px_#1e293b] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer shrink-0"
+          className="hidden lg:block p-2 bg-white hover:bg-[#FEF08A] text-slate-950 rounded-xl border-1.5 border-slate-900 shadow-[2px_2px_0px_#1e293b] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer shrink-0"
         >
           {isSidebarOpen ? (
             <PanelLeftClose className="w-5 h-5 text-slate-950" />
@@ -81,9 +81,9 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Zone 3: Role & Logout Action */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <div className="flex items-center gap-2 bg-white border-1.5 border-slate-900 px-2.5 sm:px-3 py-1.5 rounded-xl shadow-[2px_2px_0px_#1e293b]">
+        <div className="hidden sm:flex items-center gap-2 bg-white border-1.5 border-slate-900 px-2.5 sm:px-3 py-1.5 rounded-xl shadow-[2px_2px_0px_#1e293b]">
           <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-          <div className="text-left hidden sm:block min-w-0">
+          <div className="text-left min-w-0">
             <span className="text-[11px] font-black text-slate-950 block leading-none">
               {currentUser.role === 'ustadz_piket'
                 ? 'Ustadz Piket'
@@ -100,10 +100,11 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onLogout}
           title="Keluar dari Akun"
-          className="px-2.5 sm:px-3 py-1.5 text-xs font-bold text-rose-950 bg-[#FECDD3] hover:bg-[#FDA4AF] border-1.5 border-slate-900 rounded-xl flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_#1e293b] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer"
+          aria-label="Keluar dari akun"
+          className="min-w-10 min-h-10 justify-center px-2.5 sm:px-3 py-1.5 text-xs font-bold text-rose-950 bg-[#FECDD3] hover:bg-[#FDA4AF] border-1.5 border-slate-900 rounded-xl flex items-center gap-1.5 transition-all shadow-[2px_2px_0px_#1e293b] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5 text-rose-800" />
-          <span>Keluar</span>
+          <span className="hidden sm:inline">Keluar</span>
         </button>
       </div>
     </header>

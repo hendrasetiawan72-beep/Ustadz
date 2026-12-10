@@ -94,6 +94,49 @@
   background-position: 0 0;
 }
 
+/* ===== Responsif & mobile ===== */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Cegah teks panjang menabrak kontainer */
+h1, h2, h3, h4, p, label {
+  overflow-wrap: break-word;
+}
+
+/* Layar sentuh: target sentuh minimal ~44px */
+@media (pointer: coarse) {
+  .neo-btn {
+    min-height: 44px;
+  }
+}
+
+/* HP: font input 16px agar iOS/Android tidak zoom otomatis saat fokus */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Hormati pengguna yang mematikan animasi */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Fokus keyboard terlihat jelas */
+:focus-visible {
+  outline: 2.5px solid #1e293b;
+  outline-offset: 2px;
+}
+
 @media print {
   @page {
     size: A4 portrait;

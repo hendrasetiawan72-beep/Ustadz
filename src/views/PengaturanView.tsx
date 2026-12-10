@@ -199,15 +199,15 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header: Postmodern Neobrutalist Rounded Canvas */}
-      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-4 sm:p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1">
             <span className="neo-badge px-3 py-0.5 text-[10px] font-black bg-[#FEF08A] text-amber-950 uppercase tracking-wider inline-flex items-center gap-1">
               <Settings className="w-3.5 h-3.5 text-amber-800" />
               Konfigurasi Sistem
             </span>
           </div>
-          <h2 className="font-display text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+          <h2 className="font-display text-lg sm:text-2xl font-black text-slate-950 tracking-tight text-balance">
             Pengaturan Lembaga &amp; Sistem
           </h2>
           <p className="text-xs text-slate-600 mt-0.5 font-medium">
@@ -226,7 +226,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
       {/* Settings Form */}
       <form onSubmit={handleSaveSettings} className="space-y-6">
         {/* Section 1: Identitas Lembaga & Logo */}
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
           <h3 className="font-display font-black text-slate-950 text-sm border-b-2 border-slate-900/10 pb-2">
             1. Identitas Resmi Lembaga &amp; Kop Surat
           </h3>
@@ -341,7 +341,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
         </div>
 
         {/* Section 2: Jadwal Operasional & Sesi */}
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
           <h3 className="font-display font-black text-slate-950 text-sm border-b-2 border-slate-900/10 pb-2">
             2. Jam Operasional Sesi Kegiatan Pesantren
           </h3>
@@ -422,7 +422,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
         </div>
 
         {/* Section 3: Pejabat Penandatangan Laporan PDF */}
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
           <h3 className="font-display font-black text-slate-950 text-sm border-b-2 border-slate-900/10 pb-2">
             3. Pejabat Penandatangan Dokumen Resmi &amp; Laporan PDF
           </h3>
@@ -469,7 +469,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
         </div>
 
         {/* Section 4: Tempat & Tanggal Dokumen Siap Cetak (Tanda Tangan & Titimangsa) */}
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-slate-900/10 pb-2">
             <div className="flex items-center gap-2">
               <MapPin className="w-4 h-4 text-emerald-800" />
@@ -607,7 +607,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
         </div>
 
         {/* Section 5: Pola Jadwal Berulang Mingguan */}
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-slate-900/10 pb-2">
             <div className="flex items-center gap-2">
               <Repeat className="w-4 h-4 text-purple-700" />
@@ -751,7 +751,7 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
       </form>
 
       {/* Section 6: Supabase Cloud Database Status (Env-Only) */}
-      <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
+      <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] space-y-4 text-xs">
         <div className="flex items-center justify-between border-b-2 border-slate-900/10 pb-2">
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-emerald-700" />

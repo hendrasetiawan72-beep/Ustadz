@@ -30,7 +30,7 @@ interface RekapBulananViewProps {
   attendances: StudentAttendance[];
   userRole: UserRole;
   settings: AppSettings;
-  onOpenReportModal: (type: 'rekap_santri_bulanan' | 'rekap_ustadz_bulanan', ctx?: { date?: string; month?: string }) => void;
+  onOpenReportModal: (type: 'rekap_santri_bulanan' | 'rekap_ustadz_bulanan' | 'insentif_ustadz_bulanan', ctx?: { date?: string; month?: string }) => void;
 }
 
 export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
@@ -152,15 +152,15 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
   return (
     <div className="space-y-6">
       {/* View Header: Postmodern Neobrutalist Rounded Canvas */}
-      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-4 sm:p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1">
             <span className="neo-badge px-3 py-0.5 text-[10px] font-black bg-[#BBF7D0] text-emerald-950 uppercase tracking-wider inline-flex items-center gap-1">
               <BarChart3 className="w-3.5 h-3.5 text-emerald-800" />
               Laporan Evaluasi
             </span>
           </div>
-          <h2 className="font-display text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+          <h2 className="font-display text-lg sm:text-2xl font-black text-slate-950 tracking-tight text-balance">
             Rekapitulasi Bulanan Pesantren
           </h2>
           <p className="text-xs text-slate-600 mt-0.5 font-medium">
@@ -168,7 +168,7 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 xl:justify-end xl:shrink-0 [&>button]:justify-center [&>button:last-child:nth-child(odd)]:col-span-2 sm:[&>button:last-child:nth-child(odd)]:col-span-1">
           <button
             onClick={() =>
               onOpenReportModal(activeTab === 'ustadz' ? 'rekap_ustadz_bulanan' : 'rekap_santri_bulanan', { month: selectedMonth })
@@ -186,6 +186,16 @@ export const RekapBulananView: React.FC<RekapBulananViewProps> = ({
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-800" />
             <span>Ekspor Excel</span>
           </button>
+
+          {activeTab === 'ustadz' && (
+            <button
+              onClick={() => onOpenReportModal('insentif_ustadz_bulanan', { month: selectedMonth })}
+              className="neo-btn px-3.5 py-2 text-xs font-black text-amber-950 bg-[#FEF08A] hover:bg-[#FDE047] rounded-xl flex items-center gap-1.5 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 text-amber-800" />
+              <span>Tanda Terima Insentif</span>
+            </button>
+          )}
         </div>
       </div>
 

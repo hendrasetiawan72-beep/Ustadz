@@ -138,6 +138,16 @@ export async function generatePesantrenPDF(options: PDFReportOptions): Promise<j
   doc.text(`Periode: ${table.periodText}`, centerX, y, { align: 'center' });
   y += 7;
 
+  // ----- Paragraf pembuka (opsional) -----
+  if (table.intro) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(30, 41, 59);
+    const baris = doc.splitTextToSize(table.intro, printableWidth) as string[];
+    doc.text(baris, marginLeft, y);
+    y += baris.length * 4.2 + 3;
+  }
+
   // ----- Tabel (satu atau lebih bagian) -----
   const footerReserve = 14;
   table.sections.forEach((section) => {
@@ -167,6 +177,15 @@ export async function generatePesantrenPDF(options: PDFReportOptions): Promise<j
       styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, textColor: [15, 23, 42], lineColor: [148, 163, 184], lineWidth: 0.15, valign: 'middle' },
       headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', halign: 'center' },
       columnStyles,
+      // Kolom tanda tangan: baris tinggi & nomor urut berselang-seling kiri/kanan
+      didParseCell: (data) => {
+        if (section.signatureCol === undefined || data.section !== 'body') return;
+        data.cell.styles.minCellHeight = 14;
+        if (data.column.index === section.signatureCol) {
+          data.cell.styles.halign = data.row.index % 2 === 0 ? 'left' : 'right';
+          data.cell.styles.valign = 'bottom';
+        }
+      },
       margin: { left: marginLeft, right: marginRight, top: marginTop, bottom: footerReserve },
     });
     // @ts-expect-error lastAutoTable ditambahkan oleh plugin autotable

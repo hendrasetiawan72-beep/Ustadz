@@ -123,9 +123,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner & Quick Actions: Postmodern Neobrutalist Rounded Canvas */}
-      <div className="bg-white border-2 border-slate-900 rounded-[2rem] p-6 sm:p-8 shadow-[5px_5px_0px_#1e293b] flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
-        <div className="relative z-10">
-          <div className="flex items-center gap-2 mb-2">
+      <div className="bg-white border-2 border-slate-900 rounded-[2rem] p-4 sm:p-8 shadow-[5px_5px_0px_#1e293b] flex flex-col xl:flex-row xl:items-center justify-between gap-5 xl:gap-6 relative overflow-hidden">
+        <div className="relative z-10 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="neo-badge px-3 py-0.5 text-[10px] font-black bg-[#DCFCE7] text-emerald-950 uppercase tracking-wider inline-flex items-center gap-1.5 border border-slate-900 shadow-2xs">
               <Zap className="w-3 h-3 text-emerald-800 fill-emerald-500" />
               Operasional Harian Aktif
@@ -134,7 +134,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               SMK Muhammadiyah Bawang
             </span>
           </div>
-          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-black text-slate-950 tracking-tight">
+          <h2 className="font-display text-lg sm:text-2xl md:text-3xl font-black text-slate-950 tracking-tight text-balance">
             Assalamu’alaikum, Selamat Bertugas!
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1.5 max-w-2xl leading-relaxed">
@@ -143,7 +143,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Quick Neobrutalist Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0 relative z-10">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 xl:shrink-0 relative z-10 [&>button]:justify-center">
           <button
             onClick={() => onNavigate('kegiatan_malam')}
             className="neo-btn px-4 py-2.5 text-xs font-black text-purple-950 bg-[#EDE9FE] hover:bg-[#DDD6FE] rounded-xl flex items-center gap-2"
@@ -176,7 +176,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Primary KPI Grid: Colorful Soft Pastel Rounded Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Card 1: Ustadz Piket Hari Ini (Pastel Mint) */}
         <div className="bg-[#F0FDF4] border-2 border-slate-900 rounded-2xl p-5 shadow-[3.5px_3.5px_0px_#1e293b] flex flex-col justify-between">
           <div className="flex items-center justify-between">
@@ -276,9 +276,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Middle Section: Chart & Today's Duty Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
         {/* Left 2 Cols: Attendance Bar Chart */}
-        <div className="lg:col-span-2 bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b]">
+        <div className="xl:col-span-2 bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b]">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-display font-black text-slate-950 text-sm md:text-base flex items-center gap-2">
@@ -337,7 +337,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Right 1 Col: Status Santri Pie & Quick Verification */}
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] flex flex-col justify-between">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] flex flex-col justify-between">
           <div>
             <h3 className="font-display font-black text-slate-950 text-sm md:text-base">
               Distribusi Status Absensi
@@ -422,7 +422,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Bottom Section: Jadwal Pekan Ini & Riwayat Terakhir */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Jadwal Ustadz Pekan Ini */}
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b]">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b]">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-display font-black text-slate-950 text-sm md:text-base">
@@ -483,7 +483,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Audit Log Feed */}
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b]">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b]">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-display font-black text-slate-950 text-sm md:text-base">

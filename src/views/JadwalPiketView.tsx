@@ -363,18 +363,106 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
     return s.sessionType === sessionFilter || s.sessionType === 'both';
   });
 
+  // --- Potongan tampilan yang dipakai bersama oleh tabel (layar lebar) dan kartu (HP/tablet) ---
+  const renderSesiBadge = (sch: PiketSchedule) => {
+    const isNight = sch.sessionType === 'night';
+    const isMorning = sch.sessionType === 'morning';
+    const isBoth = sch.sessionType === 'both' || !sch.sessionType;
+    return (
+      <>
+        {isNight && (
+          <span className="neo-badge inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black bg-[#EDE9FE] text-purple-950 whitespace-nowrap">
+            <Moon className="w-3 h-3 text-purple-700" />
+            <span>Malam (Maghrib)</span>
+          </span>
+        )}
+        {isMorning && (
+          <span className="neo-badge inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black bg-[#FEF08A] text-amber-950 whitespace-nowrap">
+            <Sun className="w-3 h-3 text-amber-700" />
+            <span>Pagi (Subuh)</span>
+          </span>
+        )}
+        {isBoth && (
+          <span className="neo-badge inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black bg-[#DCFCE7] text-emerald-950 whitespace-nowrap">
+            <Clock className="w-3 h-3 text-emerald-700" />
+            <span>Malam &amp; Pagi</span>
+          </span>
+        )}
+      </>
+    );
+  };
+
+  const renderStatusButton = (sch: PiketSchedule, fullWidth = false) => {
+    const shownStatus = optimisticStatus[sch.id] ?? sch.status;
+    const tampil = getStatusTampil({ status: shownStatus, scheduleDate: sch.scheduleDate }, todayStr);
+    const done = tampil === 'sudah_bertugas';
+    const pending = pendingIds.has(sch.id);
+    const warna =
+      tampil === 'sudah_bertugas'
+        ? 'bg-[#BBF7D0] text-emerald-950'
+        : tampil === 'absen'
+        ? 'bg-[#FFE4E6] text-rose-950'
+        : tampil === 'izin_diganti'
+        ? 'bg-slate-100 text-slate-800'
+        : 'bg-[#BAE6FD] text-sky-950';
+    return (
+      <button
+        onClick={() => handleToggleStatus(sch)}
+        disabled={pending}
+        aria-busy={pending}
+        aria-pressed={done}
+        className={`neo-badge inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-black select-none transition-all duration-200 ease-out cursor-pointer active:scale-95 active:shadow-none disabled:cursor-wait disabled:opacity-80 ${
+          fullWidth ? 'w-full min-h-[44px] rounded-xl' : 'min-w-[112px] min-h-[32px] whitespace-nowrap'
+        } ${warna}`}
+        title={done ? 'Klik untuk batalkan status Sudah Bertugas' : 'Klik untuk tandai Sudah Bertugas'}
+      >
+        {pending ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : tampil === 'absen' ? (
+          <XCircle className="w-3.5 h-3.5" />
+        ) : tampil === 'terjadwal' ? (
+          <Clock className="w-3.5 h-3.5" />
+        ) : (
+          <CheckCircle2 className="w-3.5 h-3.5" />
+        )}
+        <span>{LABEL_STATUS_TAMPIL[tampil]}</span>
+      </button>
+    );
+  };
+
+  const renderAksi = (sch: PiketSchedule, large = false) => (
+    <>
+      <button
+        onClick={() => handleOpenEdit(sch)}
+        title="Edit Jadwal"
+        aria-label={`Edit jadwal ${sch.ustadzName || ''}`}
+        className={`${large ? 'w-11 h-11' : 'p-1.5'} inline-flex items-center justify-center text-slate-800 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors cursor-pointer`}
+      >
+        <Edit2 className="w-3.5 h-3.5" />
+      </button>
+      <button
+        onClick={() => handleDelete(sch.id, sch.ustadzName || 'Ustadz')}
+        title="Hapus Jadwal"
+        aria-label={`Hapus jadwal ${sch.ustadzName || ''}`}
+        className={`${large ? 'w-11 h-11' : 'p-1.5'} inline-flex items-center justify-center text-rose-700 hover:bg-rose-100 border border-rose-300 rounded-lg transition-colors cursor-pointer`}
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+      </button>
+    </>
+  );
+
   return (
     <div className="space-y-6">
       {/* View Header: Postmodern Neobrutalist Rounded Canvas */}
-      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-4 sm:p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1">
             <span className="neo-badge px-3 py-0.5 text-[10px] font-black bg-[#E0F2FE] text-sky-950 uppercase tracking-wider inline-flex items-center gap-1">
               <CalendarDays className="w-3.5 h-3.5 text-sky-700" />
               Manajemen Piket
             </span>
           </div>
-          <h2 className="font-display text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+          <h2 className="font-display text-lg sm:text-2xl font-black text-slate-950 tracking-tight text-balance">
             Jadwal Piket Ustadz & Ustadzah
           </h2>
           <p className="text-xs text-slate-600 mt-0.5 font-medium">
@@ -382,7 +470,7 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 xl:justify-end xl:shrink-0 [&>button]:justify-center [&>button:last-child:nth-child(odd)]:col-span-2 sm:[&>button:last-child:nth-child(odd)]:col-span-1">
           <button
             onClick={() => onOpenReportModal('jadwal_mingguan', { date: todayISO() })}
             className="neo-btn px-3.5 py-2 text-xs font-bold text-slate-900 bg-white hover:bg-slate-50 rounded-xl flex items-center gap-1.5"
@@ -419,25 +507,25 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
 
       {/* Quick Recurring Alert / Generator Banner */}
       <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 shadow-[3.5px_3.5px_0px_#1e293b] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] border border-slate-900 flex items-center justify-center shrink-0 text-purple-800 shadow-[1.5px_1.5px_0px_#1e293b]">
             <Repeat className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <p className="font-display font-black text-slate-950 text-xs flex items-center gap-2">
+            <p className="font-display font-black text-slate-950 text-xs flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>Pola Jadwal Berulang Otomatis (Senin s/d Ahad)</span>
               <span className="neo-badge px-2 py-0.2 text-[9px] font-black bg-[#BBF7D0] text-emerald-950">
                 Solusi Cepat
               </span>
             </p>
-            <p className="text-[11px] text-slate-600 font-medium truncate sm:whitespace-normal">
+            <p className="text-[11px] text-slate-600 font-medium mt-0.5">
               Tidak perlu menginput manual setiap hari. Tetapkan pola jadwal mingguan dan terapkan ke seluruh bulan dalam 1 klik!
             </p>
           </div>
         </div>
         <button
           onClick={() => setIsRecurringModalOpen(true)}
-          className="neo-btn px-3.5 py-2 font-black text-xs text-amber-950 bg-[#FEF08A] hover:bg-[#FDE047] rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer border-1.5 border-slate-900 shadow-[2px_2px_0px_#1e293b]"
+          className="neo-btn px-3.5 py-2 font-black text-xs text-amber-950 bg-[#FEF08A] hover:bg-[#FDE047] rounded-xl flex items-center justify-center gap-1.5 w-full md:w-auto shrink-0 cursor-pointer border-1.5 border-slate-900 shadow-[2px_2px_0px_#1e293b]"
         >
           <Zap className="w-3.5 h-3.5 text-amber-600 fill-amber-400" />
           <span>Buka Pengaturan Berulang</span>
@@ -446,77 +534,69 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
 
       {/* Session Filter Tabs */}
       <div className="bg-white p-3 border-2 border-slate-900 rounded-2xl shadow-[3.5px_3.5px_0px_#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-1.5 bg-[#FAF7F2] p-1.5 rounded-xl border border-slate-900/20">
+        <div className="grid grid-cols-3 sm:flex items-center gap-1.5 bg-[#FAF7F2] p-1.5 rounded-xl border border-slate-900/20">
           <button
             onClick={() => setSessionFilter('all')}
-            className={`px-3 py-1.5 font-bold rounded-lg transition-all cursor-pointer ${
+            className={`px-3 py-2 sm:py-1.5 text-center font-bold rounded-lg transition-all cursor-pointer ${
               sessionFilter === 'all'
                 ? 'bg-white text-slate-950 border border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b]'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Semua Sesi
+            Semua<span className="hidden sm:inline"> Sesi</span>
           </button>
           <button
             onClick={() => setSessionFilter('night')}
-            className={`px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2 sm:px-3 py-2 sm:py-1.5 font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               sessionFilter === 'night'
                 ? 'bg-[#EDE9FE] text-purple-950 border border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b]'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Moon className="w-3 h-3 text-purple-700" />
-            <span>Kegiatan Malam</span>
+            <span><span className="hidden sm:inline">Kegiatan </span>Malam</span>
           </button>
           <button
             onClick={() => setSessionFilter('morning')}
-            className={`px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-2 sm:px-3 py-2 sm:py-1.5 font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               sessionFilter === 'morning'
                 ? 'bg-[#FEF08A] text-amber-950 border border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b]'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Sun className="w-3 h-3 text-amber-700" />
-            <span>Kegiatan Pagi</span>
+            <span><span className="hidden sm:inline">Kegiatan </span>Pagi</span>
           </button>
         </div>
 
-        <span className="text-slate-600 font-bold font-mono text-[11px] px-2">
+        <span className="text-slate-600 font-bold font-mono text-[11px] px-2 text-center sm:text-right">
           Total {filteredSchedules.length} Jadwal
         </span>
       </div>
 
-      {/* Schedule Table */}
-      <div className="bg-white border-2 border-slate-900 rounded-2xl shadow-[4px_4px_0px_#1e293b] overflow-hidden">
-        <div className="overflow-x-auto w-full">
-          <table className="w-full text-left text-xs min-w-[700px]">
-            <thead className="bg-[#FEF9C3] text-slate-900 border-b-2 border-slate-900 font-bold uppercase tracking-wider text-[11px]">
-              <tr>
-                <th className="py-3 px-4">Hari &amp; Tanggal</th>
-                <th className="py-3 px-4">Petugas Piket (Ustadz / Ustadzah)</th>
-                <th className="py-3 px-4 text-center">Sesi Piket</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4">Keterangan</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y-2 divide-slate-900/10">
-              {filteredSchedules.map((sch) => {
-                const isToday = sch.scheduleDate === todayStr;
-                const isNight = sch.sessionType === 'night';
-                const isMorning = sch.sessionType === 'morning';
-                const isBoth = sch.sessionType === 'both' || !sch.sessionType;
+      {/* Daftar jadwal: KARTU di HP & tablet, TABEL di layar lebar (xl ke atas) */}
+      {filteredSchedules.length === 0 && (
+        <div className="bg-white border-2 border-slate-900 rounded-2xl shadow-[4px_4px_0px_#1e293b] p-8 text-center text-xs font-bold text-slate-600">
+          Belum ada jadwal piket untuk sesi ini.
+        </div>
+      )}
 
-                return (
-                  <tr
-                    key={sch.id}
-                    className={`hover:bg-[#FAF7F2] transition-colors ${
-                      isToday ? 'bg-[#DCFCE7]/40 font-semibold' : ''
-                    }`}
-                  >
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="font-display font-black text-slate-950">{sch.dayName}</span>
+      {filteredSchedules.length > 0 && (
+        <>
+          <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+            {filteredSchedules.map((sch) => {
+              const isToday = sch.scheduleDate === todayStr;
+              return (
+                <article
+                  key={sch.id}
+                  className={`min-w-0 border-2 border-slate-900 rounded-2xl shadow-[3px_3px_0px_#1e293b] p-3.5 flex flex-col gap-3 ${
+                    isToday ? 'bg-[#F0FDF4]' : 'bg-white'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-display font-black text-slate-950 text-sm">{sch.dayName}</span>
                         <span className="text-slate-500 font-mono text-[11px] font-medium">{sch.scheduleDate}</span>
                         {isToday && (
                           <span className="neo-badge px-2 py-0.5 text-[10px] font-black bg-[#BBF7D0] text-emerald-950">
@@ -524,112 +604,100 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
                           </span>
                         )}
                       </div>
-                    </td>
-
-                    <td className="py-3.5 px-4 min-w-[180px]">
-                      <div className="font-bold text-slate-950 break-words">{sch.ustadzName}</div>
+                      <div className="mt-1.5 font-bold text-slate-950 text-sm break-words">{sch.ustadzName}</div>
                       <div className="text-[11px] text-slate-500 font-medium">{formatPekanBulan(sch.scheduleDate)}</div>
-                    </td>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">{renderAksi(sch, true)}</div>
+                  </div>
 
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                      {isNight && (
-                        <span className="neo-badge inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black bg-[#EDE9FE] text-purple-950">
-                          <Moon className="w-3 h-3 text-purple-700" />
-                          <span>Malam (Maghrib)</span>
-                        </span>
-                      )}
-                      {isMorning && (
-                        <span className="neo-badge inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black bg-[#FEF08A] text-amber-950">
-                          <Sun className="w-3 h-3 text-amber-700" />
-                          <span>Pagi (Subuh)</span>
-                        </span>
-                      )}
-                      {isBoth && (
-                        <span className="neo-badge inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black bg-[#DCFCE7] text-emerald-950">
-                          <Clock className="w-3 h-3 text-emerald-700" />
-                          <span>Malam &amp; Pagi</span>
-                        </span>
-                      )}
-                    </td>
+                  <div className="flex flex-wrap items-center gap-2">{renderSesiBadge(sch)}</div>
 
-                    <td className="py-3.5 px-4 text-center">
-                      {(() => {
-                        const shownStatus = optimisticStatus[sch.id] ?? sch.status;
-                        const tampil = getStatusTampil({ status: shownStatus, scheduleDate: sch.scheduleDate }, todayStr);
-                        const done = tampil === 'sudah_bertugas';
-                        const pending = pendingIds.has(sch.id);
-                        const warna =
-                          tampil === 'sudah_bertugas'
-                            ? 'bg-[#BBF7D0] text-emerald-950'
-                            : tampil === 'absen'
-                            ? 'bg-[#FFE4E6] text-rose-950'
-                            : tampil === 'izin_diganti'
-                            ? 'bg-slate-100 text-slate-800'
-                            : 'bg-[#BAE6FD] text-sky-950';
-                        return (
-                          <button
-                            onClick={() => handleToggleStatus(sch)}
-                            disabled={pending}
-                            aria-busy={pending}
-                            aria-pressed={done}
-                            className={`neo-badge inline-flex items-center justify-center gap-1 min-w-[112px] min-h-[32px] px-3 py-1.5 text-[10px] font-black select-none transition-all duration-200 ease-out cursor-pointer active:scale-95 active:shadow-none disabled:cursor-wait disabled:opacity-80 ${
-                              warna
-                            }`}
-                            title={done ? 'Klik untuk batalkan status Sudah Bertugas' : 'Klik untuk tandai Sudah Bertugas'}
-                          >
-                            {pending ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            ) : tampil === 'absen' ? (
-                              <XCircle className="w-3 h-3" />
-                            ) : tampil === 'terjadwal' ? (
-                              <Clock className="w-3 h-3" />
-                            ) : (
-                              <CheckCircle2 className="w-3 h-3" />
-                            )}
-                            <span>{LABEL_STATUS_TAMPIL[tampil]}</span>
-                          </button>
-                        );
-                      })()}
-                    </td>
-
-                    <td className="py-3.5 px-4 text-slate-700 max-w-xs font-medium">
-                      <div className="truncate" title={sch.notes || ''}>{sch.notes || '-'}</div>
+                  {(sch.notes || sch.overrideReason) && (
+                    <div className="text-[11px] text-slate-700 font-medium bg-[#FAF7F2] border border-slate-900/15 rounded-lg px-2.5 py-1.5 break-words">
+                      {sch.notes && <div>{sch.notes}</div>}
                       {sch.overrideReason && (
-                        <span className="block text-[10px] text-amber-900 font-bold truncate" title={sch.overrideReason}>
-                          Alasan: {sch.overrideReason}
-                        </span>
+                        <div className="text-amber-900 font-bold">Alasan: {sch.overrideReason}</div>
                       )}
-                    </td>
+                    </div>
+                  )}
 
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
-                      <button
-                        onClick={() => handleOpenEdit(sch)}
-                        title="Edit Jadwal"
-                        className="p-1.5 text-slate-800 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(sch.id, sch.ustadzName || 'Ustadz')}
-                        title="Hapus Jadwal"
-                        className="p-1.5 text-rose-700 hover:bg-rose-100 border border-rose-300 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
+                  {renderStatusButton(sch, true)}
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="hidden xl:block bg-white border-2 border-slate-900 rounded-2xl shadow-[4px_4px_0px_#1e293b] overflow-hidden">
+            <div className="overflow-x-auto w-full">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FEF9C3] text-slate-900 border-b-2 border-slate-900 font-bold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="py-3 px-4">Hari &amp; Tanggal</th>
+                    <th className="py-3 px-4">Petugas Piket (Ustadz / Ustadzah)</th>
+                    <th className="py-3 px-4 text-center">Sesi Piket</th>
+                    <th className="py-3 px-4 text-center">Status</th>
+                    <th className="py-3 px-4">Keterangan</th>
+                    <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </thead>
+                <tbody className="divide-y-2 divide-slate-900/10">
+                  {filteredSchedules.map((sch) => {
+                    const isToday = sch.scheduleDate === todayStr;
+                    return (
+                      <tr
+                        key={sch.id}
+                        className={`hover:bg-[#FAF7F2] transition-colors ${
+                          isToday ? 'bg-[#DCFCE7]/40 font-semibold' : ''
+                        }`}
+                      >
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="font-display font-black text-slate-950">{sch.dayName}</span>
+                            <span className="text-slate-500 font-mono text-[11px] font-medium">{sch.scheduleDate}</span>
+                            {isToday && (
+                              <span className="neo-badge px-2 py-0.5 text-[10px] font-black bg-[#BBF7D0] text-emerald-950">
+                                Hari Ini
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="py-3.5 px-4 min-w-[180px]">
+                          <div className="font-bold text-slate-950 break-words">{sch.ustadzName}</div>
+                          <div className="text-[11px] text-slate-500 font-medium">{formatPekanBulan(sch.scheduleDate)}</div>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">{renderSesiBadge(sch)}</td>
+
+                        <td className="py-3.5 px-4 text-center">{renderStatusButton(sch)}</td>
+
+                        <td className="py-3.5 px-4 text-slate-700 max-w-xs font-medium">
+                          <div className="truncate" title={sch.notes || ''}>{sch.notes || '-'}</div>
+                          {sch.overrideReason && (
+                            <span className="block text-[10px] text-amber-900 font-bold truncate" title={sch.overrideReason}>
+                              Alasan: {sch.overrideReason}
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">{renderAksi(sch)}</div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_#1e293b] text-xs font-bold animate-in fade-in slide-in-from-bottom-2 ${
+          className={`fixed bottom-24 inset-x-3 sm:inset-x-auto sm:right-5 lg:bottom-5 z-[60] text-center sm:text-left px-4 py-2.5 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_#1e293b] text-xs font-bold animate-in fade-in slide-in-from-bottom-2 ${
             toast.type === 'error' ? 'bg-rose-100 text-rose-950' : 'bg-[#DCFCE7] text-emerald-950'
           }`}
         >
@@ -639,8 +707,8 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
 
       {/* Modal Add / Edit Jadwal Piket with Neobrutalist Rounded Styling */}
       {(isAddModalOpen || isEditModalOpen) && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2rem] shadow-[8px_8px_0px_#1e293b] w-full max-w-lg p-6 sm:p-7 border-2 border-slate-900">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="my-auto bg-white rounded-[2rem] shadow-[8px_8px_0px_#1e293b] w-full max-w-lg p-4 sm:p-7 border-2 border-slate-900">
             <h3 className="font-display text-lg font-black text-slate-950 mb-1">
               {isEditModalOpen ? 'Edit Jadwal Piket' : 'Tetapkan Jadwal Piket Baru'}
             </h3>
@@ -807,8 +875,8 @@ export const JadwalPiketView: React.FC<JadwalPiketViewProps> = ({
       )}
       {/* Recurring Schedule Modal */}
       {isRecurringModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-[2rem] border-2 border-slate-900 shadow-[8px_8px_0px_#1e293b] w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="my-auto bg-white rounded-[2rem] border-2 border-slate-900 shadow-[8px_8px_0px_#1e293b] w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="bg-[#EDE9FE] border-b-2 border-slate-900 px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-3">

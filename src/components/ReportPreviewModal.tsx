@@ -207,6 +207,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
             <div className="report-printable-sheet mx-auto bg-white w-full max-w-[210mm] p-5 sm:p-10 shadow-md border border-slate-200 text-slate-900 text-sm print:max-w-none print:p-0 print:m-0 print:shadow-none print:border-none print:w-full print:text-black">
               <KopSurat settings={settings} reportTitle={table.title} reportPeriod={table.periodText} />
 
+              {table.intro && (
+                <p className="mt-4 text-xs leading-relaxed text-justify print:mt-3 print:text-[10pt]">{table.intro}</p>
+              )}
+
               {table.sections.map((section, si) => (
                 <div key={si} className="mt-4 print:mt-3">
                   {section.heading && <h4 className="font-bold text-xs mb-1.5">{section.heading}</h4>}
@@ -230,12 +234,21 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                           </tr>
                         ) : (
                           section.rows.map((row, ri) => (
-                            <tr key={ri}>
+                            <tr key={ri} className="break-inside-avoid">
                               {row.map((cell, ci) => (
                                 <td
                                   key={ci}
-                                  className={`border border-slate-400 p-1.5 align-top ${
-                                    section.align[ci] === 'center' ? 'text-center' : 'text-left'
+                                  style={section.signatureCol !== undefined ? { height: '14mm' } : undefined}
+                                  className={`border border-slate-400 p-1.5 ${
+                                    section.signatureCol === ci ? 'align-bottom' : section.signatureCol !== undefined ? 'align-middle' : 'align-top'
+                                  } ${
+                                    section.signatureCol === ci
+                                      ? ri % 2 === 0
+                                        ? 'text-left'
+                                        : 'text-right'
+                                      : section.align[ci] === 'center'
+                                      ? 'text-center'
+                                      : 'text-left'
                                   }`}
                                 >
                                   {cell}

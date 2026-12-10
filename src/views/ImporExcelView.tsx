@@ -142,15 +142,15 @@ export const ImporExcelView: React.FC<ImporExcelViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header: Postmodern Neobrutalist Rounded Canvas */}
-      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="bg-white border-2 border-slate-900 rounded-[1.75rem] p-4 sm:p-6 shadow-[4.5px_4.5px_0px_#1e293b] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1">
             <span className="neo-badge px-3 py-0.5 text-[10px] font-black bg-[#DCFCE7] text-emerald-950 uppercase tracking-wider inline-flex items-center gap-1">
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-800" />
               Integrasi Excel
             </span>
           </div>
-          <h2 className="font-display text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+          <h2 className="font-display text-lg sm:text-2xl font-black text-slate-950 tracking-tight text-balance">
             Impor Data Melalui Excel
           </h2>
           <p className="text-xs text-slate-600 mt-0.5 font-medium">
@@ -233,7 +233,7 @@ export const ImporExcelView: React.FC<ImporExcelViewProps> = ({
 
       {/* Validation Result Box */}
       {validationResult && (
-        <div className="bg-white border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] space-y-5 text-xs">
+        <div className="bg-white border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] space-y-5 text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-slate-900/10 pb-4">
             <div>
               <span className="font-display text-sm font-black text-slate-950 block">
@@ -321,7 +321,7 @@ export const ImporExcelView: React.FC<ImporExcelViewProps> = ({
 
       {/* Summary Box */}
       {importSummary && (
-        <div className="bg-[#DCFCE7] border-2 border-slate-900 rounded-2xl p-6 shadow-[4px_4px_0px_#1e293b] text-emerald-950 space-y-2">
+        <div className="bg-[#DCFCE7] border-2 border-slate-900 rounded-2xl p-4 sm:p-6 shadow-[4px_4px_0px_#1e293b] text-emerald-950 space-y-2">
           <div className="flex items-center gap-2 font-display text-base font-black">
             <CheckCircle2 className="w-5 h-5 text-emerald-800" />
             <span>Impor Selesai Diproses!</span>
