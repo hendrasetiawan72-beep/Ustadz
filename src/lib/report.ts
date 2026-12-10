@@ -80,6 +80,13 @@ export const REPORT_CATALOG: ReportMeta[] = [
   { id: 'laporan_lengkap_bulanan', title: 'Laporan Lengkap Bulanan', description: 'Gabungan ringkasan, rekap Ustadz, dan rekap santri untuk Pimpinan.', category: 'khusus', badge: 'Laporan Utama', badgeBg: 'bg-[#DCFCE7] text-emerald-950' },
 ];
 
+// Tarif insentif piket per sesi (malam maupun pagi). Ubah angka ini bila tarif berubah.
+export const TARIF_PIKET_PER_SESI = 50000;
+
+export function formatRupiah(n: number): string {
+  return `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+}
+
 export function getReportTitle(type: ReportType): string {
   return REPORT_CATALOG.find((r) => r.id === type)?.title || 'Laporan Pesantren';
 }
@@ -378,30 +385,41 @@ export function buildReport(
       if (arr) arr.push(s);
       else perUstadz.set(s.ustadzId, [s]);
     });
+    // Satu jadwal "Malam & Pagi" = 2 sesi piket (malam + pagi), masing-masing bertarif
+    const hitungSesi = (list: PiketSchedule[]) => ({
+      malam: list.filter((s) => s.sessionType === 'night' || s.sessionType === 'both' || !s.sessionType).length,
+      pagi: list.filter((s) => s.sessionType === 'morning' || s.sessionType === 'both' || !s.sessionType).length,
+    });
     const daftar = Array.from(perUstadz.entries())
-      .map(([id, list]) => ({ id, list, nama: ustadzMap.get(id)?.fullName || list[0].ustadzName || '-' }))
+      .map(([id, list]) => ({ id, list, ...hitungSesi(list), nama: ustadzMap.get(id)?.fullName || list[0].ustadzName || '-' }))
       .sort((a, b) => byText(a.nama, b.nama));
+    const totalMalam = daftar.reduce((n, x) => n + x.malam, 0);
+    const totalPagi = daftar.reduce((n, x) => n + x.pagi, 0);
+    const totalRupiah = (totalMalam + totalPagi) * TARIF_PIKET_PER_SESI;
     const rows = daftar.map((x, i) => [
       i + 1,
       x.nama,
       ustadzMap.get(x.id)?.employeeNumber || '-',
       x.list.map((s) => Number(s.scheduleDate.slice(8, 10))).join(', '),
-      x.list.length,
-      '',
+      x.malam,
+      x.pagi,
+      formatRupiah((x.malam + x.pagi) * TARIF_PIKET_PER_SESI),
       `${i + 1}.`,
     ]);
     const instansi = settings.institutionName || 'Ponpes Baitul Arqom';
     return {
       ...base,
-      intro: `Yang bertanda tangan di bawah ini adalah Ustadz/Ustadzah pembina piket ${instansi} menyatakan telah menerima insentif piket bulan ${formatBulan(f.month)} sesuai jumlah tugas piket yang telah dilaksanakan (berstatus "Sudah Bertugas"), dengan rincian sebagai berikut:`,
+      intro: `Yang bertanda tangan di bawah ini adalah Ustadz/Ustadzah pembina piket ${instansi} menyatakan telah menerima insentif piket bulan ${formatBulan(f.month)} sebesar ${formatRupiah(TARIF_PIKET_PER_SESI)} per sesi piket (malam maupun pagi) untuk tugas yang telah dilaksanakan (berstatus "Sudah Bertugas"), dengan rincian sebagai berikut:`,
       sections: [{
-        headers: ['No', 'Nama Ustadz / Ustadzah', 'NBM', 'Tanggal Bertugas', 'Jumlah Tugas', 'Jumlah Diterima (Rp)', 'Tanda Tangan'],
-        align: ['center', 'left', 'left', 'left', 'center', 'center', 'left'],
+        headers: ['No', 'Nama Ustadz / Ustadzah', 'NBM', 'Tanggal Bertugas', 'Sesi Malam', 'Sesi Pagi', 'Jumlah Diterima', 'Tanda Tangan'],
+        align: ['center', 'left', 'left', 'left', 'center', 'center', 'center', 'left'],
         rows,
-        signatureCol: 6,
+        signatureCol: 7,
         emptyText: 'Belum ada Ustadz/Ustadzah berstatus "Sudah Bertugas" pada bulan ini.',
       }],
-      summary: daftar.length ? `Total: ${daftar.length} Ustadz/Ustadzah, ${bertugas.length} tugas piket terlaksana.` : '',
+      summary: daftar.length
+        ? `Total: ${daftar.length} Ustadz/Ustadzah, ${totalMalam} sesi malam + ${totalPagi} sesi pagi = ${totalMalam + totalPagi} sesi x ${formatRupiah(TARIF_PIKET_PER_SESI)} = ${formatRupiah(totalRupiah)}`
+        : '',
     };
   }
 

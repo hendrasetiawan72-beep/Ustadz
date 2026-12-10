@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays, LayoutDashboard, Menu, Moon, Sun } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, Menu, Moon, Sun, UserCheck } from 'lucide-react';
 import { UserRole } from '../types';
 import { NavigationTab } from './Sidebar';
 
@@ -8,20 +8,24 @@ interface BottomNavProps {
   onSelectTab: (tab: NavigationTab) => void;
   onOpenMenu: () => void;
   isMenuOpen: boolean;
+  // Lembar cepat untuk mengubah kehadiran Ustadz/Ustadzah (tidak diberikan = tombol disembunyikan)
+  onOpenPiket?: () => void;
+  isPiketOpen?: boolean;
   userRole?: UserRole;
 }
 
 interface NavItem {
   id: NavigationTab;
   label: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 // Urutan mengikuti frekuensi pakai: absen dulu, lalu jadwal, lalu dashboard.
-const ABSEN_MALAM: NavItem = { id: 'kegiatan_malam', label: 'Absen Malam', icon: Moon };
-const ABSEN_PAGI: NavItem = { id: 'kegiatan_pagi', label: 'Absen Pagi', icon: Sun };
-const JADWAL: NavItem = { id: 'jadwal_piket', label: 'Jadwal', icon: CalendarDays };
-const BERANDA: NavItem = { id: 'dashboard', label: 'Beranda', icon: LayoutDashboard };
+const ABSEN_MALAM: NavItem = { id: 'kegiatan_malam', label: 'Absen Malam', shortLabel: 'Malam', icon: Moon };
+const ABSEN_PAGI: NavItem = { id: 'kegiatan_pagi', label: 'Absen Pagi', shortLabel: 'Pagi', icon: Sun };
+const JADWAL: NavItem = { id: 'jadwal_piket', label: 'Jadwal', shortLabel: 'Jadwal', icon: CalendarDays };
+const BERANDA: NavItem = { id: 'dashboard', label: 'Beranda', shortLabel: 'Beranda', icon: LayoutDashboard };
 
 function getItems(role: UserRole): { items: NavItem[]; showMenu: boolean } {
   if (role === 'ustadz_piket') {
@@ -46,9 +50,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onSelectTab,
   onOpenMenu,
   isMenuOpen,
+  onOpenPiket,
+  isPiketOpen = false,
   userRole = 'admin',
 }) => {
   const { items, showMenu } = getItems(userRole);
+  const showPiket = Boolean(onOpenPiket);
+  // Bila tombol banyak, pakai label singkat agar tidak terpotong di layar sempit
+  const pakaiSingkat = items.length + (showPiket ? 1 : 0) + (showMenu ? 1 : 0) > 5;
   const sesiAktif = getSesiAktif();
 
   const itemBase =
@@ -66,7 +75,28 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           const isLive = sesiAktif === item.id;
 
           return (
-            <li key={item.id} className="flex-1 min-w-0 flex">
+            <React.Fragment key={item.id}>
+            {item.id === 'jadwal_piket' && showPiket && (
+              <li className="flex-1 min-w-0 flex">
+                <button
+                  type="button"
+                  onClick={onOpenPiket}
+                  aria-haspopup="dialog"
+                  aria-expanded={isPiketOpen}
+                  className={itemBase}
+                >
+                  <span
+                    className={`flex items-center justify-center w-12 h-7 rounded-full border-2 border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b] transition-colors ${
+                      isPiketOpen ? 'bg-[#BBF7D0]' : 'bg-[#A7F3D0]'
+                    }`}
+                  >
+                    <UserCheck className="w-[18px] h-[18px] text-slate-950" />
+                  </span>
+                  <span className="text-[10.5px] leading-tight font-black text-slate-950">Ustadz</span>
+                </button>
+              </li>
+            )}
+            <li className="flex-1 min-w-0 flex">
               <button
                 type="button"
                 onClick={() => onSelectTab(item.id)}
@@ -93,11 +123,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     isActive ? 'font-black text-slate-950' : 'font-bold text-slate-600'
                   }`}
                 >
-                  {item.label}
+                  {pakaiSingkat ? item.shortLabel : item.label}
                   {isLive && <span className="sr-only"> (sesi sedang berlangsung)</span>}
                 </span>
               </button>
             </li>
+            </React.Fragment>
           );
         })}
 

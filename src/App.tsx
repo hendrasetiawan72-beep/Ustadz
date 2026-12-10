@@ -34,6 +34,7 @@ import { Header } from './components/Header';
 import { SubHeader } from './components/SubHeader';
 import { Sidebar, NavigationTab } from './components/Sidebar';
 import { BottomNav } from './components/BottomNav';
+import { PiketQuickSheet } from './components/PiketQuickSheet';
 import { ReportPreviewModal } from './components/ReportPreviewModal';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
@@ -67,6 +68,7 @@ export default function App() {
     return null;
   });
 
+  const [piketSheetOpen, setPiketSheetOpen] = useState(false);
   const [authLoading, setAuthLoading] = useState(isSupabaseLive);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -573,7 +575,18 @@ export default function App() {
         onSelectTab={setCurrentTab}
         onOpenMenu={() => setSidebarOpen((v) => !v)}
         isMenuOpen={sidebarOpen}
+        onOpenPiket={role === 'admin' || role === 'ustadz_piket' ? () => setPiketSheetOpen(true) : undefined}
+        isPiketOpen={piketSheetOpen}
         userRole={role}
+      />
+
+      {/* Lembar cepat: ubah kehadiran Ustadz/Ustadzah dari panel bawah */}
+      <PiketQuickSheet
+        isOpen={piketSheetOpen}
+        onClose={() => setPiketSheetOpen(false)}
+        schedules={schedules}
+        onRefresh={refreshAllData}
+        onOpenJadwal={() => setCurrentTab('jadwal_piket')}
       />
 
       {/* Document Preview Modal */}
