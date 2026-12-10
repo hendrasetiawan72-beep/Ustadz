@@ -1,8 +1,14 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Nama harus sama dengan nama Worker di dashboard Cloudflare (Workers & Pages).
   "name": "ustadz",
   "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
   "assets": {
     "directory": "./dist",
+    // Semua rute yang tidak ada filenya diarahkan ke index.html (SPA).
     "not_found_handling": "single-page-application"
   }
 }

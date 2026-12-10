@@ -6,8 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
-*.lock
-package-lock.json
-pnpm-lock.yaml
-yarn.lock
-bun.lock*
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars*

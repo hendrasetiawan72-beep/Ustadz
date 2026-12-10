@@ -1,44 +1,69 @@
-# Panduan Deployment ke Vercel & Cloudflare Pages
+# Panduan Deployment ke Cloudflare (Workers)
 
-Aplikasi **Absensi Piket Ponpes Baitul Arqom SMK Muhiba** sudah dikonfigurasi 100% siap untuk di-*deploy* langsung ke **Vercel** maupun **Cloudflare Pages** tanpa konfigurasi rumit.
-
----
-
-## 1. Deployment ke Vercel
-
-1. **Push / Import Repository** ke GitHub atau GitLab.
-2. Buka dashboard [Vercel](https://vercel.com) lalu klik **Add New Project**.
-3. Pilih repository proyek ini.
-4. Pengaturan otomatis terdeteksi dari `vercel.json`:
-   - **Framework Preset**: `Vite`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-   - **Install Command**: `npm install`
-5. *(Opsional)* Jika menggunakan database Supabase Cloud, masukkan Environment Variables di Vercel:
-   - `VITE_SUPABASE_URL`: `https://[id-project].supabase.co`
-   - `VITE_SUPABASE_ANON_KEY`: `[anon-public-key]`
-6. Klik **Deploy**. Aplikasi akan online dalam waktu kurang dari 1 menit!
-   - *Catatan*: SPA routing sudah otomatis ditangani oleh `vercel.json` sehingga refresh halaman di rute mana pun tidak akan 404.
+Aplikasi ini dideploy sebagai **Cloudflare Worker + Static Assets** (nama Worker: `ustadz`).
+Konfigurasi ada di `wrangler.jsonc`. Ada dua jalur, pilih salah satu.
 
 ---
 
-## 2. Deployment ke Cloudflare Pages
+## Jalur A — Otomatis setiap `git push` (disarankan)
 
-1. Buka dashboard [Cloudflare Dashboard](https://dash.cloudflare.com/) > **Workers & Pages** > **Create application** > **Pages** > **Connect to Git**.
-2. Pilih repository proyek ini.
-3. Pada pengaturan Build:
-   - **Framework preset**: `Vite`
+Sekali setup di dashboard, setelah itu cukup push ke GitHub.
+
+1. Dashboard Cloudflare → **Workers & Pages** → **ustadz** → **Settings** → **Build**.
+2. Isi:
    - **Build command**: `npm run build`
-   - **Build output directory**: `dist`
-4. *(Opsional)* Tambahkan Environment Variables:
-   - `VITE_SUPABASE_URL`: `https://[id-project].supabase.co`
-   - `VITE_SUPABASE_ANON_KEY`: `[anon-public-key]`
-5. Klik **Save and Deploy**.
-   - *Catatan*: Berkas `public/_redirects` akan otomatis disalin ke `dist/_redirects` sehingga routing SPA Cloudflare Pages berjalan sempurna.
+   - **Deploy command**: `npx wrangler deploy`
+   - **Root directory**: `/`
+3. **Settings → Build → Variables and secrets**, tambahkan (opsional, jika memakai Supabase):
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+4. Push ke branch produksi. Build jalan otomatis, hasilnya online di `https://ustadz.<akun>.workers.dev`.
+
+> Penting: variabel `VITE_*` harus ditaruh di **Build variables**, bukan Runtime variables,
+> karena nilainya ditanam ke dalam file JS saat `vite build`. Setelah mengubahnya, jalankan ulang build.
 
 ---
 
-## 3. Fitur Anti-Gagal (Built-in Resilience)
-- **Bebas Frozen Lockfile**: Dilengkapi `.npmrc` (`frozen-lockfile=false`) sehingga proses install dependensi di server CI/CD tidak akan pernah terhenti karena *lockfile mismatch*.
-- **Offline / Local Fallback**: Jika environment Supabase belum diisi, aplikasi tetap berjalan 100% normal menggunakan *Local Persistence* bawaan.
-- **Kredensial**: Dilengkapi identitas `Developed by @hndx07` di footer aplikasi, bilah sisi, dan portal masuk.
+## Jalur B — Satu perintah dari terminal / Codespace
+
+```bash
+npm install
+cp .env.example .env.local     # isi VITE_SUPABASE_* (opsional)
+npm run cf:login               # sekali saja, buka browser untuk login
+npm run deploy                 # build + deploy
+```
+
+Di lingkungan tanpa browser (Codespace, CI), ganti `cf:login` dengan token:
+
+```bash
+export CLOUDFLARE_API_TOKEN="token-dari-dash.cloudflare.com/profile/api-tokens"
+export CLOUDFLARE_ACCOUNT_ID="id-akun"
+npm run deploy
+```
+
+Template token: **Edit Cloudflare Workers**.
+
+### Perintah lain
+
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run deploy:dry` | Build + cek konfigurasi tanpa mengunggah |
+| `npm run preview:cf` | Jalankan hasil build di emulator Workers lokal |
+| `npm run cf:whoami` | Cek akun yang sedang login |
+| `npm run cf:logs` | Lihat log langsung dari Worker |
+
+---
+
+## Checklist agar build selalu cepat & stabil
+
+- **Commit file lockfile** (`bun.lock` atau `package-lock.json`). Sebelumnya lockfile di-ignore sehingga
+  cache dependensi Cloudflare tidak jalan dan versi paket bisa berubah antar build.
+  Buat dengan `bun install` (atau `npm install`), lalu `git add bun.lock && git commit`.
+- `wrangler` sudah menjadi devDependency, jadi tidak diunduh ulang setiap deploy.
+- Nama Worker di `wrangler.jsonc` (`ustadz`) harus sama dengan nama di dashboard.
+- Rute SPA (refresh di halaman mana pun) ditangani `not_found_handling: single-page-application`.
+- Header cache & keamanan ada di `public/_headers`.
+
+## Deployment ke Vercel (opsional)
+
+`vercel.json` tetap tersedia: Build `npm run build`, Output `dist`, dan tambahkan env `VITE_SUPABASE_*` bila perlu.

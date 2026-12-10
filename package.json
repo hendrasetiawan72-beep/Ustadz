@@ -1,5 +1,5 @@
 {
-  "name": "react-example",
+  "name": "ustadz",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,7 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry": "npm run build && wrangler deploy --dry-run",
+    "preview:cf": "npm run build && wrangler dev",
+    "cf:login": "wrangler login",
+    "cf:whoami": "wrangler whoami",
+    "cf:logs": "wrangler tail"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
@@ -31,6 +37,7 @@
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.151.1"
   }
 }
